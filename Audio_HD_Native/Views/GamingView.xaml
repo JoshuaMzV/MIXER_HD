@@ -1,0 +1,188 @@
+<UserControl x:Class="Audio_HD.Views.GamingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Audio_HD.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="26,20" MaxWidth="1120" HorizontalAlignment="Stretch">
+            <DockPanel Margin="0,0,0,18">
+                <StackPanel>
+                    <TextBlock Text="GAMING AUDIO" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                    <TextBlock Text="Solo se habilitan controles realmente conectados al motor C++20."
+                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button Content="Consola clásica" Tag="01_SEÑAL" Click="OnNavigateShortcutClick" Padding="12,6" Margin="0,0,8,0"
+                            Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMuted}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                    <Button Content="Editor Curva EQ" Tag="02_TRAZADO" Click="OnNavigateShortcutClick" Padding="12,6"
+                            Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextWhite}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- CLARIDAD (CONECTADO AL DSP) -->
+                <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource AccentOrange}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="CLARIDAD" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource AccentOrangeSoft}" CornerRadius="8" Padding="8,2" HorizontalAlignment="Right">
+                                <TextBlock Text="CONECTADO AL DSP" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AccentOrange}"/>
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock Text="Preset del motor" FontSize="11" Foreground="{DynamicResource TextDim}" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <Button Content="Competitive FPS" Command="{Binding ApplyPresetCommand}" CommandParameter="competitive-fps"
+                                    Padding="10,6" Margin="0,0,6,0" FontSize="11" BorderThickness="1" Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource BgDark}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextWhite}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCompetitiveActive}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentOrangeSoft}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentOrange}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="Immersive" Command="{Binding ApplyPresetCommand}" CommandParameter="immersive"
+                                    Padding="10,6" Margin="0,0,6,0" FontSize="11" BorderThickness="1" Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource BgDark}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextWhite}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsImmersiveActive}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentOrangeSoft}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentOrange}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="Music Flat" Command="{Binding ApplyPresetCommand}" CommandParameter="music-flat"
+                                    Padding="10,6" FontSize="11" BorderThickness="1" Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource BgDark}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextWhite}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsMusicFlatActive}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentOrangeSoft}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentOrange}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding ConfirmedPresetDisplayName, StringFormat='Confirmado por el motor: {0}'}"
+                                   FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource SignalMint}" Margin="0,0,0,14"/>
+
+                        <controls:LabeledSlider x:Name="GamingFootstepsSlider"
+                                                Label="Pasos (EQ dinámica · 2,5 kHz)"
+                                                DisplayValue="{Binding PendingFootsteps, StringFormat='{}{0:0} %'}"
+                                                Minimum="0" Maximum="100" TickFrequency="1"
+                                                Value="{Binding PendingFootsteps, Mode=TwoWay}"
+                                                PreviewMouseUp="OnFootstepsCommit"
+                                                KeyUp="OnFootstepsKeyCommit"
+                                                Margin="0,0,0,8"/>
+
+                        <TextBlock Text="{Binding ConfirmedFootsteps, StringFormat='Valor confirmado: {0:0} %'}"
+                                   FontSize="11" Foreground="{DynamicResource TextDim}" Margin="0,0,0,12"/>
+
+                        <Button Content="Alternar Bypass de Juego" Command="{Binding ToggleBypassCommand}"
+                                Padding="12,7" HorizontalAlignment="Left" FontSize="11" FontWeight="Bold"
+                                Background="{DynamicResource BgDark}" Foreground="{DynamicResource TextWhite}"
+                                BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ECUALIZACIÓN -->
+                <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="ECUALIZACIÓN" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource BgDark}" CornerRadius="8" Padding="8,2" HorizontalAlignment="Right">
+                                <TextBlock Text="PRESETS C++" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource SignalMint}"/>
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock Text="La ecualización activa se aplica dentro de GameChain en C++20 mediante el preset confirmado y el realce dinámico de pasos."
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                        <controls:StatusCard Title="PERFIL MULTIBANDA"
+                                             ValueText="{Binding ConfirmedPresetDisplayName}"
+                                             Subtitle="Los cambios de preset se intercambian con ChainSwapper sin cortes ni bloqueos en el hilo de audio."
+                                             Margin="0,0,0,12"/>
+
+                        <Button Content="Abrir editor visual de curva EQ" Tag="02_TRAZADO" Click="OnNavigateShortcutClick"
+                                Padding="12,7" HorizontalAlignment="Left" FontSize="11"
+                                Background="{DynamicResource BgDark}" Foreground="{DynamicResource TextWhite}"
+                                BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- DINÁMICA (PENDIENTE) -->
+                <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="DINÁMICA" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource BgDark}" CornerRadius="8" Padding="8,2" HorizontalAlignment="Right">
+                                <TextBlock Text="PENDIENTE EN IPC" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/>
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock Text="• Control de disparos: aún no expuesto como parámetro independiente por IPC (incluido dentro del preset multibanda)."
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="• Corte de graves: pendiente de exposición por IPC."
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="• Limitador de picos: siempre activo en GameChain para evitar recorte; control manual pendiente."
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ESPACIALIZACIÓN (PENDIENTE F5) -->
+                <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="ESPACIALIZACIÓN" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource BgDark}" CornerRadius="8" Padding="8,2" HorizontalAlignment="Right">
+                                <TextBlock Text="FASE F5" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/>
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock Text="Estéreo nativo preservado" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextWhite}" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding SpatialAvailabilityNote}"
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="Steam Audio HRTF solo se activará cuando exista entrada multicanal adecuada (7.1 / 5.1)."
+                                   FontSize="11" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

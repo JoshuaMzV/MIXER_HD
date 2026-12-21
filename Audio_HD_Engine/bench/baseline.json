@@ -1,0 +1,20 @@
+{
+  "benchmarks": {
+    "gamechain_avx2": {
+      "cycles_per_sample": 512.5626507161459,
+      "normalized_ratio": 38.033426995929894,
+      "realtime_median_x": 113.9359106941848
+    },
+    "gamechain_sse2": {
+      "cycles_per_sample": 550.2868323567708,
+      "normalized_ratio": 36.13406192250649,
+      "realtime_median_x": 106.10086611463271
+    },
+    "micchain": {
+      "cycles_per_sample": 940.2247955729167,
+      "normalized_ratio": 15.593765978515414,
+      "realtime_median_x": 62.084253764730946
+    }
+  },
+  "tolerance": 1.15
+}

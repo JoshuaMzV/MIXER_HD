@@ -1,0 +1,10 @@
+{
+    "auto_detect_enabled": true,
+    "current_profile_id": "arena_breakout",
+    "default_desktop_profile_id": "flat_default",
+    "scan_interval_seconds": 1.5,
+    "apo_config_path": "C:\\Program Files\\EqualizerAPO\\config\\config.txt",
+    "apo_auto_export": true,
+    "minimize_to_tray": true,
+    "start_minimized": false
+}

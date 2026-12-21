@@ -1,0 +1,19 @@
+<UserControl x:Class="Audio_HD.Controls.StatusBadge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <Border Background="{DynamicResource BgElevated}"
+            BorderBrush="{DynamicResource BorderDark}"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="10,4">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Ellipse Width="8" Height="8" Fill="{Binding DotBrush, ElementName=Root}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Label, ElementName=Root}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextDark}"
+                       VerticalAlignment="Center"/>
+        </StackPanel>
+    </Border>
+</UserControl>

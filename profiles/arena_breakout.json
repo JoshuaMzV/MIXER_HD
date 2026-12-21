@@ -1,0 +1,87 @@
+{
+    "id": "arena_breakout",
+    "name": "Arena Breakout: Infinite",
+    "description": "Optimizado para pasos hiper-claros (2.8 kHz) y atenuación de disparos por compresión dinámica.",
+    "target_processes": [
+        "UAP_Client.exe",
+        "ArenaBreakoutInfinite.exe",
+        "ArenaBreakout.exe",
+        "ABInfinite.exe"
+    ],
+    "window_titles": [
+        "Arena Breakout",
+        "Arena Breakout: Infinite"
+    ],
+    "macro_controls": {
+        "footsteps_boost": 85,
+        "gunshot_limiter": 80,
+        "bass_cleanup": 70,
+        "spatial_clarity": 75
+    },
+    "eq_bands": [
+        {
+            "freq": 40,
+            "gain_db": -8.0,
+            "q": 1.0,
+            "type": "highpass",
+            "label": "Sub-Bass Cut"
+        },
+        {
+            "freq": 120,
+            "gain_db": 2.0,
+            "q": 1.4,
+            "type": "peaking",
+            "label": "Footstep Body"
+        },
+        {
+            "freq": 400,
+            "gain_db": -3.0,
+            "q": 1.1,
+            "type": "peaking",
+            "label": "De-Mud"
+        },
+        {
+            "freq": 1000,
+            "gain_db": 1.5,
+            "q": 1.2,
+            "type": "peaking",
+            "label": "Gear/Interact"
+        },
+        {
+            "freq": 2800,
+            "gain_db": 5.2,
+            "q": 2.0,
+            "type": "peaking",
+            "label": "Footstep Attack (CRITICAL)"
+        },
+        {
+            "freq": 4000,
+            "gain_db": 3.5,
+            "q": 1.6,
+            "type": "peaking",
+            "label": "Movement/Reloads"
+        },
+        {
+            "freq": 6000,
+            "gain_db": -3.5,
+            "q": 1.8,
+            "type": "peaking",
+            "label": "Gunshot Snap Cut"
+        },
+        {
+            "freq": 10000,
+            "gain_db": -1.0,
+            "q": 0.9,
+            "type": "highshelf",
+            "label": "Air/Fatigue Reduction"
+        }
+    ],
+    "compressor": {
+        "enabled": true,
+        "threshold_db": -18.0,
+        "ratio": 4.5,
+        "attack_ms": 2.0,
+        "release_ms": 90.0,
+        "makeup_gain_db": 3.5
+    }
+}

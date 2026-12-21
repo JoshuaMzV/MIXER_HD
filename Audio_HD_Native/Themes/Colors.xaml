@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Paleta oficial UI-01 (Audio HD / SONDA) -->
+    <SolidColorBrush x:Key="BgMain" Color="#0F1115"/>
+    <SolidColorBrush x:Key="BgSidebar" Color="#15181D"/>
+    <SolidColorBrush x:Key="BgCard" Color="#1B2026"/>
+    <SolidColorBrush x:Key="BgElevated" Color="#242A31"/>
+    <SolidColorBrush x:Key="BgDark" Color="#0F1115"/>
+    <SolidColorBrush x:Key="BgDarkSelected" Color="#2E231F"/>
+    <SolidColorBrush x:Key="BorderDark" Color="#303842"/>
+    <SolidColorBrush x:Key="BorderLight" Color="#3F4A57"/>
+    <SolidColorBrush x:Key="AccentOrange" Color="#FF9868"/>
+    <SolidColorBrush x:Key="AccentOrangeSoft" Color="#3A2720"/>
+    <SolidColorBrush x:Key="TextDark" Color="#F5F7FA"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#9AA4AF"/>
+    <SolidColorBrush x:Key="TextDim" Color="#788390"/>
+    <SolidColorBrush x:Key="TextWhite" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SignalMint" Color="#41C86E"/>
+    <SolidColorBrush x:Key="StatusOk" Color="#41C86E"/>
+    <SolidColorBrush x:Key="StatusWarn" Color="#EBAF2D"/>
+    <SolidColorBrush x:Key="StatusError" Color="#DC3C3C"/>
+    <SolidColorBrush x:Key="StatusIdle" Color="#66707C"/>
+</ResourceDictionary>

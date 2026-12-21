@@ -1,0 +1,84 @@
+{
+    "id": "warzone",
+    "name": "Call of Duty: Warzone",
+    "description": "Reduce explosiones y rachas de bajas (airstrikes) resaltando pasos de enemigos cercanos.",
+    "target_processes": [
+        "cod.exe",
+        "bootstrapper.exe"
+    ],
+    "window_titles": [
+        "Call of Duty®"
+    ],
+    "macro_controls": {
+        "footsteps_boost": 90,
+        "gunshot_limiter": 90,
+        "bass_cleanup": 85,
+        "spatial_clarity": 80
+    },
+    "eq_bands": [
+        {
+            "freq": 40,
+            "gain_db": -12.0,
+            "q": 1.0,
+            "type": "highpass",
+            "label": "Explosion Sub-Cut"
+        },
+        {
+            "freq": 100,
+            "gain_db": 2.5,
+            "q": 1.5,
+            "type": "peaking",
+            "label": "Footstep Thump"
+        },
+        {
+            "freq": 450,
+            "gain_db": -4.0,
+            "q": 1.2,
+            "type": "peaking",
+            "label": "Vehicle Drone Cut"
+        },
+        {
+            "freq": 1100,
+            "gain_db": 2.0,
+            "q": 1.4,
+            "type": "peaking",
+            "label": "Parachute/Ladders"
+        },
+        {
+            "freq": 3000,
+            "gain_db": 5.5,
+            "q": 2.2,
+            "type": "peaking",
+            "label": "Tac-Sprint Footsteps"
+        },
+        {
+            "freq": 4500,
+            "gain_db": 3.5,
+            "q": 1.6,
+            "type": "peaking",
+            "label": "Armor Plate Sound"
+        },
+        {
+            "freq": 6500,
+            "gain_db": -4.5,
+            "q": 2.0,
+            "type": "peaking",
+            "label": "Airstrike/Gunshot Cut"
+        },
+        {
+            "freq": 12000,
+            "gain_db": -2.0,
+            "q": 1.0,
+            "type": "highshelf",
+            "label": "Highs Tamer"
+        }
+    ],
+    "compressor": {
+        "enabled": true,
+        "threshold_db": -22.0,
+        "ratio": 5.5,
+        "attack_ms": 1.5,
+        "release_ms": 80.0,
+        "makeup_gain_db": 4.5
+    }
+}

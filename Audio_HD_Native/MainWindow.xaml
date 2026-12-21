@@ -1,0 +1,1513 @@
+<Window x:Class="Audio_HD.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Audio_HD.Views"
+        xmlns:shell="clr-namespace:Audio_HD.Views.Shell"
+        xmlns:controls="clr-namespace:Audio_HD.Controls"
+        Title="Audio HD"
+        Height="880" Width="1340"
+        MinHeight="580" MinWidth="800"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgMain}"
+        Foreground="{StaticResource TextDark}"
+        UseLayoutRounding="True"
+        FontFamily="Segoe UI"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResizeWithGrip">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="NavigationButton" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="8,2"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Surface" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6" Padding="12,11">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{StaticResource BgCard}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource AccentOrangeSoft}"/>
+                                <Setter Property="Foreground" Value="{StaticResource AccentOrange}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentOrange}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="VoiceSlider" TargetType="Slider">
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent">
+                        <Border Height="4" Background="{StaticResource BorderLight}" CornerRadius="2" VerticalAlignment="Center"/>
+                        <Track Name="PART_Track">
+                            <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" Background="{StaticResource AccentOrange}" CornerRadius="2"/></ControlTemplate></RepeatButton.Template>
+                            </RepeatButton></Track.DecreaseRepeatButton>
+                            <Track.Thumb><Thumb Width="14" Cursor="Hand">
+                                <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Width="14" Height="14" Background="{StaticResource TextDark}" CornerRadius="7" BorderThickness="2" BorderBrush="{StaticResource AccentOrange}"/></ControlTemplate></Thumb.Template>
+                            </Thumb></Track.Thumb>
+                            <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="Item" Padding="8,5" Background="{StaticResource BgCard}"><ContentPresenter/></Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{StaticResource BorderDark}"/></Trigger>
+                        <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{StaticResource AccentOrange}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+        </Style>
+        <!-- Estilo de Botón Táctico Rectangular Ergonómico -->
+        <Style x:Key="TacticalBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource BgMain}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderDark}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border CornerRadius="4" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="{StaticResource AccentOrange}"/>
+                                <Setter Property="Background" Value="{StaticResource BorderDark}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="{StaticResource AccentOrange}"/>
+                                <Setter Property="Foreground" Value="{StaticResource BgDark}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Estilo de ComboBox Táctico Ergonómico -->
+        <Style x:Key="TacticalComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Background" Value="{StaticResource BgMain}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderDark}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border Name="Border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="22"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter Name="ContentSite" TextElement.Foreground="{TemplateBinding Foreground}" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" Margin="8,4" VerticalAlignment="Center"/>
+                                    <ToggleButton Grid.ColumnSpan="2" Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate>
+                                                <Border Background="Transparent">
+                                                    <Path Data="M 0 0 L 5 5 L 10 0 Z" Fill="{StaticResource TextMuted}" HorizontalAlignment="Right" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                </Grid>
+                            </Border>
+                            <Popup Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid Name="DropDown" SnapsToDevicePixels="True" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1">
+                                        <ScrollViewer Margin="1" SnapsToDevicePixels="True">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SondaFaderStyle" TargetType="Slider">
+            <Setter Property="Orientation" Value="Vertical"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="TickFrequency" Value="1"/>
+            <Setter Property="IsSnapToTickEnabled" Value="True"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent" Width="40">
+                        <Rectangle Width="3" Fill="{StaticResource BorderLight}" Margin="0,8"/>
+                        <Track x:Name="PART_Track" Orientation="Vertical">
+                            <Track.Thumb><Thumb Height="20" Cursor="SizeNS">
+                                <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                    <Border Width="34" Height="20" Background="#64717D" CornerRadius="4" BorderThickness="1" BorderBrush="#99A5B1">
+                                        <Border Height="3" Background="{StaticResource AccentOrange}" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate></Thumb.Template>
+                            </Thumb></Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="{StaticResource BgMain}">
+        <Grid.LayoutTransform><ScaleTransform x:Name="ConsoleScale"/></Grid.LayoutTransform>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="30"/> <!-- Slim Window Caption Bar -->
+            <RowDefinition Height="*"/>  <!-- UI-01 AppShellView -->
+            <RowDefinition Height="0"/>  <!-- Legacy elements kept collapsed for transition -->
+        </Grid.RowDefinitions>
+
+        <!-- SLIM WINDOW CAPTION BAR (Min/Max/Close) -->
+        <Border Grid.Row="0" Background="{StaticResource BgSidebar}" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1" Padding="14,0">
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="Audio HD" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="—" Width="30" Height="24" Background="Transparent" Foreground="{StaticResource TextMuted}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand" Click="OnMinimizeClick"/>
+                    <Button Content="▢" Width="30" Height="24" Background="Transparent" Foreground="{StaticResource TextMuted}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand" Click="OnMaximizeClick"/>
+                    <Button Content="✕" Width="30" Height="24" Background="Transparent" Foreground="{StaticResource TextMuted}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand" Click="OnCloseClick"/>
+                </StackPanel>
+                <Border/>
+            </DockPanel>
+        </Border>
+
+        <!-- UI-01 MODULAR APP SHELL (Sidebar 204px + TopBar 52px + BottomBar 32px) -->
+        <shell:AppShellView x:Name="MainShell" Grid.Row="1" DataContext="{Binding Shell}"/>
+
+        <!-- DYNAMIC VIEW CONTAINER (alineado exactamente al área central del Shell) -->
+        <Grid Grid.Row="1" Margin="204,52,0,32" Background="{StaticResource BgMain}">
+            <Grid Background="{StaticResource BgMain}">
+                
+                <!-- ========================================================================= -->
+                <!-- VIEW 01: SEÑAL (FLUJO DE CADENA)                                          -->
+                <!-- ========================================================================= -->
+                <Grid Name="View01Signal" Visibility="Collapsed" Margin="18,14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- View Title -->
+                        <RowDefinition Height="*"/>    <!-- Flow Diagram (Fuentes -> Macros -> Salida) -->
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- View Header -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="Consola de señal" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" Margin="0,0,18,0"/>
+                        <TextBlock VerticalAlignment="Center" Foreground="{StaticResource TextMuted}"><Run Text="Perfil · "/><Run Name="TxtConsoleProfile"/></TextBlock>
+                    </StackPanel>
+
+                    <!-- Center Flow: 3 Boxes (Fuentes, Macros Chain, Salida) -->
+                    <Grid Grid.Row="1" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="176"/>
+                            <ColumnDefinition Width="*"/>   <!-- CADENA DE MACROS -->
+                            <ColumnDefinition Width="202"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Box 1: FUENTES (Tarjetas Minimalistas Redondeadas con Luz Simulada Dinámica) -->
+                        <Border Grid.Column="0" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="Fuentes" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,10"/>
+                                
+                                <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                    <!-- GAME Source -->
+                                    <Border Name="CardSrcGame" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <!-- Luz Simulada Dinámica -->
+                                            <Ellipse Name="LightSrcGame" Grid.Column="0" Width="9" Height="9" Fill="#36342E" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect x:Name="GlowSrcGame" BlurRadius="0" ShadowDepth="0" Color="#00E676" Opacity="0"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <TextBlock Grid.Column="1" Text="Juego" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2" Name="BtnSrcMuteGame" Content="M" Style="{StaticResource TacticalBtnStyle}" Width="24" Height="22" FontSize="10" FontWeight="Black" Padding="0" Click="OnChannelMuteClick"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- CHAT Source -->
+                                    <Border Name="CardSrcChat" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Name="LightSrcChat" Grid.Column="0" Width="9" Height="9" Fill="#36342E" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect x:Name="GlowSrcChat" BlurRadius="0" ShadowDepth="0" Color="#00E676" Opacity="0"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <TextBlock Grid.Column="1" Text="Chat" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2" Name="BtnSrcMuteChat" Content="M" Style="{StaticResource TacticalBtnStyle}" Width="24" Height="22" FontSize="10" FontWeight="Black" Padding="0" Click="OnChannelMuteClick"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- VOICE Source -->
+                                    <Border Name="CardSrcVoice" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Name="LightSrcVoice" Grid.Column="0" Width="9" Height="9" Fill="#36342E" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect x:Name="GlowSrcVoice" BlurRadius="0" ShadowDepth="0" Color="#00E676" Opacity="0"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <TextBlock Grid.Column="1" Text="Voz" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2" Name="BtnSrcMuteVoice" Content="M" Style="{StaticResource TacticalBtnStyle}" Width="24" Height="22" FontSize="10" FontWeight="Black" Padding="0" Click="OnChannelMuteClick"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- MUSIC Source -->
+                                    <Border Name="CardSrcMusic" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Name="LightSrcMusic" Grid.Column="0" Width="9" Height="9" Fill="#36342E" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect x:Name="GlowSrcMusic" BlurRadius="0" ShadowDepth="0" Color="#00E676" Opacity="0"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <TextBlock Grid.Column="1" Text="Música" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2" Name="BtnSrcMuteMusic" Content="M" Style="{StaticResource TacticalBtnStyle}" Width="24" Height="22" FontSize="10" FontWeight="Black" Padding="0" Click="OnChannelMuteClick"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- BROWSER Source -->
+                                    <Border Name="CardSrcBrowser" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Name="LightSrcBrowser" Grid.Column="0" Width="9" Height="9" Fill="#36342E" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect x:Name="GlowSrcBrowser" BlurRadius="0" ShadowDepth="0" Color="#00E676" Opacity="0"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <TextBlock Grid.Column="1" Text="Navegador" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2" Name="BtnSrcMuteBrowser" Content="M" Style="{StaticResource TacticalBtnStyle}" Width="24" Height="22" FontSize="10" FontWeight="Black" Padding="0" Click="OnChannelMuteClick"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- SYSTEM Source -->
+                                    <Border Name="CardSrcSystem" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Name="LightSrcSystem" Grid.Column="0" Width="9" Height="9" Fill="#36342E" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect x:Name="GlowSrcSystem" BlurRadius="0" ShadowDepth="0" Color="#00E676" Opacity="0"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <TextBlock Grid.Column="1" Text="Sistema" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2" Name="BtnSrcMuteSys" Content="M" Style="{StaticResource TacticalBtnStyle}" Width="24" Height="22" FontSize="10" FontWeight="Black" Padding="0" Click="OnChannelMuteClick"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="1" CornerRadius="8" Padding="18" Margin="10,0" Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <TextBlock Text="Analizador de salida" FontSize="20" FontWeight="SemiBold"/>
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,14">
+                                    <Rectangle Width="13" Height="3" Fill="{StaticResource SignalMint}"/>
+                                    <TextBlock Text="Espectro" Foreground="{StaticResource TextMuted}" Margin="6,0,14,0"/>
+                                    <Rectangle Width="13" Height="2" Fill="{StaticResource AccentOrange}"/>
+                                    <TextBlock Text="Curva EQ" Foreground="{StaticResource TextMuted}" Margin="6,0,0,0"/>
+                                </StackPanel>
+                                <Grid Grid.Row="2" ClipToBounds="True">
+                                    <Grid.Background><DrawingBrush TileMode="Tile" Viewport="0,0,0.1,0.125" ViewportUnits="RelativeToBoundingBox" Viewbox="0,0,40,32" ViewboxUnits="Absolute" Stretch="Fill">
+                                        <DrawingBrush.Drawing><GeometryDrawing Geometry="M0,0 H40 M0,0 V32"><GeometryDrawing.Pen><Pen Brush="{StaticResource BorderDark}" Thickness="0.8"/></GeometryDrawing.Pen></GeometryDrawing></DrawingBrush.Drawing>
+                                    </DrawingBrush></Grid.Background>
+                                    <Canvas Name="CanvasFlowResponseCurve" ClipToBounds="True"/>
+                                </Grid>
+                                <DockPanel Grid.Row="3" Margin="0,9,0,0" TextElement.FontFamily="Consolas" TextElement.Foreground="{StaticResource TextMuted}">
+                                    <TextBlock DockPanel.Dock="Left" Text="Graves"/><TextBlock DockPanel.Dock="Right" Text="Agudos"/><TextBlock Text="Medios" HorizontalAlignment="Center"/>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+                        <!-- Box 3: SALIDA (VU Meter Agrandado a 160px con MAESTRO y LEDs Bajados y Sin Duplicidad) -->
+                        <Border Grid.Column="2" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14,10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/> <!-- Title "SALIDA" -->
+                                    <RowDefinition Height="3*" MaxHeight="165"/>  <!-- Circular 3D Glass VU Meter Canvas (AGRANDADO) -->
+                                    <RowDefinition Height="Auto"/> <!-- Readout "MAESTRO" & "+0.0 dB" (BAJADO) -->
+                                    <RowDefinition Height="Auto"/> <!-- Status LEDs (COMP, PEAK, CLIP) (BAJADO) -->
+                                    <RowDefinition Height="*"/>    <!-- Spacing -->
+                                    <RowDefinition Height="Auto"/> <!-- Button "IR AL MEZCLADOR" -->
+                                </Grid.RowDefinitions>
+                                
+                                <TextBlock Grid.Row="0" Text="Salida maestra" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+
+                                <!-- Circular 3D Beveled VU Meter Canvas (Agrandado a 160x160) -->
+                                <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center">
+                                    <Canvas Name="CanvasMasterCircularVU" Width="160" Height="160" ClipToBounds="True"/>
+                                </Viewbox>
+
+                                <!-- Title MAESTRO & Large Decibels Readout (Reubicado más abajo con tipografía grande) -->
+                                <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,10,0,6">
+                                    <TextBlock Text="NIVEL DE SALIDA" FontSize="12" FontWeight="Black" HorizontalAlignment="Center" Foreground="{StaticResource TextDark}"/>
+                                    <TextBlock Name="TxtMasterOutDb" Text="—" FontFamily="Consolas" FontSize="26" FontWeight="Black" Foreground="{StaticResource AccentOrange}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+
+                                <!-- Integrated Status LEDs: COMP, PEAK, CLIP (Reubicados más abajo con mayor tamaño) -->
+                                <Grid Grid.Row="3" Margin="0,2,0,8" HorizontalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <!-- COMP LED -->
+                                        <Border Name="BorderLedComp" Background="#242420" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="4,3" Margin="0,0,5,0" CornerRadius="2">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Ellipse Name="DotLedComp" Width="6" Height="6" Fill="#444440" Margin="0,0,4,0"/>
+                                                <TextBlock Name="TxtLedComp" Text="COMP" FontSize="9" FontWeight="Black" Foreground="{StaticResource TextDim}"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- PEAK LED -->
+                                        <Border Name="BorderLedPeak" Background="#242420" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="4,3" Margin="0,0,5,0" CornerRadius="2">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Ellipse Name="DotLedPeak" Width="6" Height="6" Fill="#444440" Margin="0,0,4,0"/>
+                                                <TextBlock Name="TxtLedPeak" Text="PICO" FontSize="9" FontWeight="Black" Foreground="{StaticResource TextDim}"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- CLIP LED -->
+                                        <Border Name="BorderLedClip" Background="#242420" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="4,3" CornerRadius="2">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Ellipse Name="DotLedClip" Width="6" Height="6" Fill="#444440" Margin="0,0,4,0"/>
+                                                <TextBlock Name="TxtLedClip" Text="CLIP" FontSize="9" FontWeight="Black" Foreground="{StaticResource TextDim}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Button IR AL MEZCLADOR (Limpio y directo al fondo) -->
+                                <Button Grid.Row="5" Content="IR AL MEZCLADOR →" Style="{StaticResource TacticalBtnStyle}" FontSize="10.5" FontWeight="Black" Height="28" Padding="10,0" Click="OnGoToMixerClick"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <StackPanel Grid.Row="2">
+                        <TextBlock Text="Procesamiento" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,9"/>
+                        <UniformGrid Columns="5" Rows="1" Height="216" Margin="0,0,-6,0">
+                                <!-- Node 01: FOOTSTEPS (3D Beveled Dial) -->
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0">
+                                            <TextBlock Text="Pasos" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}"/>
+                                            <TextBlock Text="REALCE · 2.8 kHz" FontSize="11" FontWeight="Regular" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Canvas Grid.Row="1" Name="CanvasDialFootsteps" Width="95" Height="95" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnDialMouseDown" MouseMove="OnDialMouseMove" MouseWheel="OnDialMouseWheel" Tag="Footsteps"/>
+                                        <TextBlock Grid.Row="2" Name="TxtDialValFootsteps" Text="+7.0 dB" FontFamily="Consolas" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource AccentOrange}"/>
+                                        <Grid Grid.Row="3" Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <!-- Botón Deslizante Encender/Apagar -->
+                                            <Border Grid.Column="0" Name="ToggleMacroFootsteps" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Footsteps">
+                                                <Grid Margin="2">
+                                                    <Ellipse Name="KnobToggleFootsteps" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="Curva →" FontSize="11" FontWeight="Black" Foreground="{StaticResource TextDark}" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnGoToPlotClick"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Node 02: GUNSHOTS (3D Beveled Dial) -->
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0">
+                                            <TextBlock Text="Disparos" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}"/>
+                                            <TextBlock Text="COMP · 210 Hz" FontSize="11" FontWeight="Regular" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Canvas Grid.Row="1" Name="CanvasDialGunshots" Width="95" Height="95" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnDialMouseDown" MouseMove="OnDialMouseMove" MouseWheel="OnDialMouseWheel" Tag="Gunshots"/>
+                                        <TextBlock Grid.Row="2" Name="TxtDialValGunshots" Text="-5.0 dB" FontFamily="Consolas" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource AccentOrange}"/>
+                                        <Grid Grid.Row="3" Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Name="ToggleMacroGunshots" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Gunshots">
+                                                <Grid Margin="2">
+                                                    <Ellipse Name="KnobToggleGunshots" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="Curva →" FontSize="11" FontWeight="Black" Foreground="{StaticResource TextDark}" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnGoToPlotClick"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Node 03: JUMPSCARE (3D Beveled Dial) -->
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0">
+                                            <TextBlock Text="Picos bruscos" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}"/>
+                                            <TextBlock Text="LÍMITE · 4.8 kHz" FontSize="11" FontWeight="Regular" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Canvas Grid.Row="1" Name="CanvasDialJumpscare" Width="95" Height="95" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnDialMouseDown" MouseMove="OnDialMouseMove" MouseWheel="OnDialMouseWheel" Tag="Jumpscare"/>
+                                        <TextBlock Grid.Row="2" Name="TxtDialValJumpscare" Text="-5.6 dB" FontFamily="Consolas" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource AccentOrange}"/>
+                                        <Grid Grid.Row="3" Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Name="ToggleMacroJumpscare" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Jumpscare">
+                                                <Grid Margin="2">
+                                                    <Ellipse Name="KnobToggleJumpscare" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="Curva →" FontSize="11" FontWeight="Black" Foreground="{StaticResource TextDark}" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnGoToPlotClick"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Node 04: BASS CUT (3D Beveled Dial) -->
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0">
+                                            <TextBlock Text="Corte de graves" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}"/>
+                                            <TextBlock Text="HPF · 40 Hz" FontSize="11" FontWeight="Regular" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Canvas Grid.Row="1" Name="CanvasDialBass" Width="95" Height="95" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnDialMouseDown" MouseMove="OnDialMouseMove" MouseWheel="OnDialMouseWheel" Tag="Bass"/>
+                                        <TextBlock Grid.Row="2" Name="TxtDialValBass" Text="-12.0 dB" FontFamily="Consolas" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource AccentOrange}"/>
+                                        <Grid Grid.Row="3" Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Name="ToggleMacroBass" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Bass">
+                                                <Grid Margin="2">
+                                                    <Ellipse Name="KnobToggleBass" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="Curva →" FontSize="11" FontWeight="Black" Foreground="{StaticResource TextDark}" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnGoToPlotClick"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Node 05: 3D SPATIAL (Interactive Wireframe Polygon Sphere) -->
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0">
+                                            <TextBlock Text="Espacio 3D" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}"/>
+                                            <TextBlock Text="VOLUMÉTRICO · 3D" FontSize="11" FontWeight="Regular" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Canvas Grid.Row="1" Name="CanvasSpatialSphere" Width="100" Height="100" VerticalAlignment="Center" Cursor="SizeAll" MouseDown="OnSphereMouseDown" MouseMove="OnSphereMouseMove" MouseWheel="OnSphereMouseWheel" Tag="Spatial"/>
+                                        <TextBlock Grid.Row="2" Name="TxtDialValSpatial" Text="70 %" FontFamily="Consolas" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource AccentOrange}"/>
+                                        <Grid Grid.Row="3" Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Name="ToggleMacroSpatial" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Spatial">
+                                                <Grid Margin="2">
+                                                    <Ellipse Name="KnobToggleSpatial" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="Curva →" FontSize="11" FontWeight="Black" Foreground="{StaticResource TextDark}" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" MouseDown="OnGoToPlotClick"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+
+                <!-- VIEW 02: TRAZADO (CURVA MAESTRA)                                          -->
+                <!-- ========================================================================= -->
+                <Grid Name="View02Plot" Visibility="Collapsed" Margin="18,14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="Curva de ecualización" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" Margin="0,0,18,0"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>   <!-- Main Curve Grid -->
+                            <ColumnDefinition Width="280"/> <!-- Right Controls (Vernier, Capas, Monitor A/B) -->
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Main Curve Interactive Canvas with Corner Brackets -->
+                        <Border Grid.Column="0" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Margin="0,0,16,0" Padding="16">
+                            <Grid>
+                                <Canvas Name="CanvasMasterPlot" SizeChanged="OnPlotCanvasSizeChanged"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Right Control Panels -->
+                        <StackPanel Grid.Column="1">
+                            <!-- 1. VERNIER Panel -->
+                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Mayor realce" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="6" Margin="0,0,4,0">
+                                            <StackPanel>
+                                                <TextBlock Text="FRECUENCIA" FontSize="8" Foreground="{StaticResource TextMuted}"/>
+                                                <TextBlock Name="TxtVernierFreq" Text="2800 Hz" FontSize="13" FontWeight="Black" Foreground="{StaticResource AccentOrange}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="6" Margin="4,0,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="GANANCIA" FontSize="8" Foreground="{StaticResource TextMuted}"/>
+                                                <TextBlock Name="TxtVernierGain" Text="+7.0 dB" FontSize="13" FontWeight="Black" Foreground="{StaticResource AccentOrange}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 2. CAPAS DE MACRO -->
+                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Procesamiento" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
+                                    
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Pasos" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Name="TxtPlotFootVal" Text="+10.0 dB" FontSize="12" FontWeight="Black" Foreground="{StaticResource AccentOrange}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Disparos" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Name="TxtPlotGunVal" Text="-5.0 dB" FontSize="12" FontWeight="Black" Foreground="{StaticResource AccentOrange}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Picos bruscos" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Name="TxtPlotJumpVal" Text="-5.6 dB" FontSize="12" FontWeight="Black" Foreground="{StaticResource AccentOrange}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Corte de graves" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Name="TxtPlotBassVal" Text="-12.0 dB" FontSize="12" FontWeight="Black" Foreground="{StaticResource AccentOrange}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Espacio 3D" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Name="TxtPlotSpatVal" Text="70 %" FontSize="12" FontWeight="Black" Foreground="{StaticResource AccentOrange}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 4. MONITOR A / B -->
+                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12">
+                                <StackPanel>
+                                    <TextBlock Text="Comparación A/B" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Button Name="BtnMonitorA" Grid.Column="0" Content="A · CRUDO" Style="{StaticResource TacticalBtnStyle}" Margin="0,0,3,0" Click="OnMonitorToggleClick"/>
+                                        <Button Name="BtnMonitorB" Style="{StaticResource TacticalBtnStyle}" Grid.Column="1" Content="B · SONDA" Background="{StaticResource AccentOrangeSoft}" Foreground="{StaticResource AccentOrange}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" FontWeight="Bold" FontSize="11" Padding="8,5" Margin="3,0,0,0" Click="OnMonitorToggleClick"/>
+                                    </Grid>
+                                    <TextBlock Text="A omite el procesamiento del perfil. B lo activa." FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource TextMuted}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ========================================================================= -->
+                <!-- VIEW 03: NIVEL (MEZCLADOR Y VU)                                           -->
+                <!-- ========================================================================= -->
+                <Grid Name="View03Mixer" Visibility="Collapsed" Margin="16,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- Header -->
+                        <RowDefinition Height="*"/>    <!-- 7 X-Touch Channel Strips -->
+                        <RowDefinition Height="Auto"/> <!-- Bottom Peak Warning Bar from advertencia.png -->
+                    </Grid.RowDefinitions>
+
+                    <!-- View Header -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Text="Mezclador" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" Margin="0,0,18,0"/>
+                    </StackPanel>
+
+                    <!-- 7 Studio Channel Strips (Light Tactical Chassis with Recessed Wells) -->
+                    <Grid Grid.Row="1" Grid.IsSharedSizeScope="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/> <!-- 01 GAME -->
+                            <ColumnDefinition Width="*"/> <!-- 02 CHAT -->
+                            <ColumnDefinition Width="*"/> <!-- 03 VOICE -->
+                            <ColumnDefinition Width="*"/> <!-- 04 MUSIC -->
+                            <ColumnDefinition Width="*"/> <!-- 05 BROWSER -->
+                            <ColumnDefinition Width="*"/> <!-- 06 SYSTEM -->
+                            <ColumnDefinition Width="1.25*"/> <!-- 07 MASTER -->
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Strip 1: 01 GAME -->
+                        <Border Grid.Column="0" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" CornerRadius="4,0,0,4" Padding="6,10" Margin="0,0,2,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/> <!-- Title & Selector -->
+                                    <RowDefinition Height="Auto"/> <!-- X-Touch Rotary Knob -->
+                                    <RowDefinition Height="*"/>    <!-- Digital Ladder Meter + Peak dB -->
+                                    <RowDefinition Height="Auto"/> <!-- MUTE / FX Buttons -->
+                                </Grid.RowDefinitions>
+
+                                <!-- Header & App Selector -->
+                                <StackPanel Grid.Row="0" Margin="0,0,0,4">
+                                    <TextBlock Text="Juego" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" HorizontalAlignment="Center"/>
+                                    <ComboBox Name="CmbMixerGameProcess" Style="{StaticResource TacticalComboBoxStyle}" FontSize="9.5" Height="22" Margin="0,4,0,0" SelectionChanged="OnGameProcessSelectionChanged" DropDownOpened="OnGameProcessDropDownOpened"/>
+                                </StackPanel>
+
+                                <!-- Behringer X-Touch Rotary Knob with LED Ring -->
+                                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,6">
+                                    <Canvas Name="CanvasMixerKnob01Game" Width="90" Height="90" Cursor="Hand" MouseDown="OnMixerKnobMouseDown" MouseMove="OnMixerKnobMouseMove" MouseWheel="OnMixerKnobMouseWheel" Tag="Game"/>
+                                    <TextBlock Name="TxtMixerVolGame" Text="VOL: 80%" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                </StackPanel>
+
+                                <!-- Digital Meter (Vertical LED Ladder in Recessed Slot + Peak Readout) -->
+                                <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="21"/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions>
+                                    <Slider Name="FaderGame" Style="{StaticResource SondaFaderStyle}" Tag="Game" ValueChanged="OnChannelFaderChanged" AutomationProperties.Name="Volumen de Juego" ToolTip="Volumen de Juego"/>
+                                    <Viewbox Grid.Column="1" Stretch="Fill" Margin="5,4,2,4">
+                                        <Canvas Name="CanvasDigitalMeter01Game" Width="26" Height="154" Background="{StaticResource BgDark}"/>
+                                    </Viewbox>
+                                    <Grid Grid.Column="2" Margin="3,1,0,1" TextElement.FontFamily="Consolas" TextElement.FontSize="10" TextElement.Foreground="{StaticResource TextDim}">
+                                        <TextBlock Text="0" VerticalAlignment="Top"/><TextBlock Text="−24" VerticalAlignment="Center"/><TextBlock Text="−48" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <TextBlock Name="TxtMixerDbGame" Text="—" FontFamily="Consolas" FontWeight="Bold"/>
+                                        <TextBlock Text=" dBFS" Foreground="{StaticResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Bottom MUTE & FX Buttons -->
+                                <Button Grid.Row="3" Name="BtnMixerMuteGame" Content="MUTE" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="0" Height="24" Margin="0,6,0,0" Click="OnChannelMuteClick"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Strip 2: 02 CHAT -->
+                        <Border Grid.Column="1" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" Padding="6,10" Margin="0,0,2,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="Chat" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+
+                                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,6">
+                                    <Canvas Name="CanvasMixerKnob02Chat" Width="90" Height="90" Cursor="Hand" MouseDown="OnMixerKnobMouseDown" MouseMove="OnMixerKnobMouseMove" MouseWheel="OnMixerKnobMouseWheel" Tag="Chat"/>
+                                    <TextBlock Name="TxtMixerVolChat" Text="VOL: 75%" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                </StackPanel>
+
+                                <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="21"/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions>
+                                    <Slider Name="FaderChat" Style="{StaticResource SondaFaderStyle}" Tag="Chat" ValueChanged="OnChannelFaderChanged" AutomationProperties.Name="Volumen de Chat" ToolTip="Volumen de Chat"/>
+                                    <Viewbox Grid.Column="1" Stretch="Fill" Margin="5,4,2,4">
+                                        <Canvas Name="CanvasDigitalMeter02Chat" Width="26" Height="154" Background="{StaticResource BgDark}"/>
+                                    </Viewbox>
+                                    <Grid Grid.Column="2" Margin="3,1,0,1" TextElement.FontFamily="Consolas" TextElement.FontSize="10" TextElement.Foreground="{StaticResource TextDim}">
+                                        <TextBlock Text="0" VerticalAlignment="Top"/><TextBlock Text="−24" VerticalAlignment="Center"/><TextBlock Text="−48" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <TextBlock Name="TxtMixerDbChat" Text="—" FontFamily="Consolas" FontWeight="Bold"/>
+                                        <TextBlock Text=" dBFS" Foreground="{StaticResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Button Grid.Row="3" Name="BtnMixerMuteChat" Content="MUTE" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="0" Height="24" Margin="0,6,0,0" Click="OnChannelMuteClick"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Strip 3: 03 VOICE -->
+                        <Border Grid.Column="2" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" Padding="6,10" Margin="0,0,2,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="Voz" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+
+                                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,6">
+                                    <Canvas Name="CanvasMixerKnob03Voice" Width="90" Height="90" Cursor="Hand" MouseDown="OnMixerKnobMouseDown" MouseMove="OnMixerKnobMouseMove" MouseWheel="OnMixerKnobMouseWheel" Tag="Voice"/>
+                                    <TextBlock Name="TxtMixerVolVoice" Text="VOL: 70%" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                </StackPanel>
+
+                                <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="21"/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions>
+                                    <Slider Name="FaderVoice" Style="{StaticResource SondaFaderStyle}" Tag="Voice" ValueChanged="OnChannelFaderChanged" AutomationProperties.Name="Volumen de Voz" ToolTip="Volumen de Voz"/>
+                                    <Viewbox Grid.Column="1" Stretch="Fill" Margin="5,4,2,4">
+                                        <Canvas Name="CanvasDigitalMeter03Voice" Width="26" Height="154" Background="{StaticResource BgDark}"/>
+                                    </Viewbox>
+                                    <Grid Grid.Column="2" Margin="3,1,0,1" TextElement.FontFamily="Consolas" TextElement.FontSize="10" TextElement.Foreground="{StaticResource TextDim}">
+                                        <TextBlock Text="0" VerticalAlignment="Top"/><TextBlock Text="−24" VerticalAlignment="Center"/><TextBlock Text="−48" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <TextBlock Name="TxtMixerDbVoice" Text="—" FontFamily="Consolas" FontWeight="Bold"/>
+                                        <TextBlock Text=" dBFS" Foreground="{StaticResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Button Grid.Row="3" Name="BtnMixerMuteVoice" Content="MUTE" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="0" Height="24" Margin="0,6,0,0" Click="OnChannelMuteClick"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Strip 4: 04 MUSIC -->
+                        <Border Grid.Column="3" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" Padding="6,10" Margin="0,0,2,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="Música" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+
+                                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,6">
+                                    <Canvas Name="CanvasMixerKnob04Music" Width="90" Height="90" Cursor="Hand" MouseDown="OnMixerKnobMouseDown" MouseMove="OnMixerKnobMouseMove" MouseWheel="OnMixerKnobMouseWheel" Tag="Music"/>
+                                    <TextBlock Name="TxtMixerVolMusic" Text="VOL: 45%" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                </StackPanel>
+
+                                <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="21"/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions>
+                                    <Slider Name="FaderMusic" Style="{StaticResource SondaFaderStyle}" Tag="Music" ValueChanged="OnChannelFaderChanged" AutomationProperties.Name="Volumen de Música" ToolTip="Volumen de Música"/>
+                                    <Viewbox Grid.Column="1" Stretch="Fill" Margin="5,4,2,4">
+                                        <Canvas Name="CanvasDigitalMeter04Music" Width="26" Height="154" Background="{StaticResource BgDark}"/>
+                                    </Viewbox>
+                                    <Grid Grid.Column="2" Margin="3,1,0,1" TextElement.FontFamily="Consolas" TextElement.FontSize="10" TextElement.Foreground="{StaticResource TextDim}">
+                                        <TextBlock Text="0" VerticalAlignment="Top"/><TextBlock Text="−24" VerticalAlignment="Center"/><TextBlock Text="−48" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <TextBlock Name="TxtMixerDbMusic" Text="—" FontFamily="Consolas" FontWeight="Bold"/>
+                                        <TextBlock Text=" dBFS" Foreground="{StaticResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Button Grid.Row="3" Name="BtnMixerMuteMusic" Content="MUTE" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="0" Height="24" Margin="0,6,0,0" Click="OnChannelMuteClick"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Strip 5: 05 BROWSER -->
+                        <Border Grid.Column="4" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" Padding="6,10" Margin="0,0,2,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="Navegador" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+
+                                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,6">
+                                    <Canvas Name="CanvasMixerKnob05Browser" Width="90" Height="90" Cursor="Hand" MouseDown="OnMixerKnobMouseDown" MouseMove="OnMixerKnobMouseMove" MouseWheel="OnMixerKnobMouseWheel" Tag="Browser"/>
+                                    <TextBlock Name="TxtMixerVolBrowser" Text="VOL: 60%" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                </StackPanel>
+
+                                <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="21"/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions>
+                                    <Slider Name="FaderBrowser" Style="{StaticResource SondaFaderStyle}" Tag="Browser" ValueChanged="OnChannelFaderChanged" AutomationProperties.Name="Volumen de Navegador" ToolTip="Volumen de Navegador"/>
+                                    <Viewbox Grid.Column="1" Stretch="Fill" Margin="5,4,2,4">
+                                        <Canvas Name="CanvasDigitalMeter05Browser" Width="26" Height="154" Background="{StaticResource BgDark}"/>
+                                    </Viewbox>
+                                    <Grid Grid.Column="2" Margin="3,1,0,1" TextElement.FontFamily="Consolas" TextElement.FontSize="10" TextElement.Foreground="{StaticResource TextDim}">
+                                        <TextBlock Text="0" VerticalAlignment="Top"/><TextBlock Text="−24" VerticalAlignment="Center"/><TextBlock Text="−48" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <TextBlock Name="TxtMixerDbBrowser" Text="—" FontFamily="Consolas" FontWeight="Bold"/>
+                                        <TextBlock Text=" dBFS" Foreground="{StaticResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Button Grid.Row="3" Name="BtnMixerMuteBrowser" Content="MUTE" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="0" Height="24" Margin="0,6,0,0" Click="OnChannelMuteClick"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Strip 6: 06 SYSTEM -->
+                        <Border Grid.Column="5" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" Padding="6,10" Margin="0,0,2,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="Sistema" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+
+                                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,6">
+                                    <Canvas Name="CanvasMixerKnob06System" Width="90" Height="90" Cursor="Hand" MouseDown="OnMixerKnobMouseDown" MouseMove="OnMixerKnobMouseMove" MouseWheel="OnMixerKnobMouseWheel" Tag="System"/>
+                                    <TextBlock Name="TxtMixerVolSystem" Text="VOL: 50%" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                </StackPanel>
+
+                                <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="21"/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions>
+                                    <Slider Name="FaderSystem" Style="{StaticResource SondaFaderStyle}" Tag="System" ValueChanged="OnChannelFaderChanged" AutomationProperties.Name="Volumen de Sistema" ToolTip="Volumen de Sistema"/>
+                                    <Viewbox Grid.Column="1" Stretch="Fill" Margin="5,4,2,4">
+                                        <Canvas Name="CanvasDigitalMeter06System" Width="26" Height="154" Background="{StaticResource BgDark}"/>
+                                    </Viewbox>
+                                    <Grid Grid.Column="2" Margin="3,1,0,1" TextElement.FontFamily="Consolas" TextElement.FontSize="10" TextElement.Foreground="{StaticResource TextDim}">
+                                        <TextBlock Text="0" VerticalAlignment="Top"/><TextBlock Text="−24" VerticalAlignment="Center"/><TextBlock Text="−48" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <TextBlock Name="TxtMixerDbSystem" Text="—" FontFamily="Consolas" FontWeight="Bold"/>
+                                        <TextBlock Text=" dBFS" Foreground="{StaticResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Button Grid.Row="3" Name="BtnMixerMuteSystem" Content="MUTE" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="0" Height="24" Margin="0,6,0,0" Click="OnChannelMuteClick"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Strip 7: 07 MASTER (Stereo Digital Meters + Master X-Touch Knob) -->
+                        <Border Grid.Column="6" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="0,4,4,0" Padding="8,10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/> <!-- DIM -20 Button -->
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="Maestro" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentOrange}" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+
+                                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,6">
+                                    <Canvas Name="CanvasMixerKnob07Master" Width="92" Height="92" Cursor="Hand" MouseDown="OnMixerKnobMouseDown" MouseMove="OnMixerKnobMouseMove" MouseWheel="OnMixerKnobMouseWheel" Tag="Master"/>
+                                    <TextBlock Name="TxtMixerVolMaster" Text="MASTER: 100%" FontSize="9.5" FontWeight="Black" Foreground="{StaticResource AccentOrange}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                </StackPanel>
+
+                                <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="21"/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions>
+                                    <Slider Name="FaderMaster" Style="{StaticResource SondaFaderStyle}" Tag="Master" ValueChanged="OnChannelFaderChanged" AutomationProperties.Name="Volumen de Maestro" ToolTip="Volumen de Maestro"/>
+                                    <Viewbox Grid.Column="1" Stretch="Fill" Margin="5,4,2,4">
+                                        <Canvas Name="CanvasDigitalMeterMaster" Width="26" Height="154" Background="{StaticResource BgDark}"/>
+                                    </Viewbox>
+                                    <Grid Grid.Column="2" Margin="3,1,0,1" TextElement.FontFamily="Consolas" TextElement.FontSize="10" TextElement.Foreground="{StaticResource TextDim}">
+                                        <TextBlock Text="0" VerticalAlignment="Top"/><TextBlock Text="−24" VerticalAlignment="Center"/><TextBlock Text="−48" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <TextBlock Name="TxtMixerDbMaster" Text="—" FontFamily="Consolas" FontWeight="Bold"/>
+                                        <TextBlock Text=" dBFS" Foreground="{StaticResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Bottom: DIM -20 Button (Sin apretar el contenido) -->
+                                <Button Grid.Row="3" Name="BtnMasterDim" Content="DIM -20" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="0" Height="26" Margin="0,6,0,0" Click="OnMasterDimClick"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- SUPERPUESTO: Badge Flotante "PICO AL LÍMITE · BAJA EL MASTER" exactamente encima de DIM -20 -->
+                        <Border Name="BadgeMasterClip" Visibility="Collapsed" Grid.Column="6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,42" 
+                                Background="{StaticResource BorderDark}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.5" CornerRadius="3" 
+                                Padding="8,4" Panel.ZIndex="99">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Direction="270" Opacity="0.6" Color="#000000"/>
+                            </Border.Effect>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Rectangle Width="6" Height="6" Fill="{StaticResource AccentOrange}" Margin="0,0,6,0"/>
+                                <TextBlock Text="PICO AL LÍMITE · BAJA EL MASTER" FontSize="8" FontWeight="Black" Foreground="#FFFFFF"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Bottom Peak Warning Bar (Matching advertencia.png) -->
+                    <Border Grid.Row="2" Name="BorderClipWarning" Margin="0,10,0,0" Background="#121210" BorderBrush="{StaticResource BorderDark}" BorderThickness="1.5" CornerRadius="6" Padding="16,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Glowing Red LED Dot + Warning Message -->
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Name="DotClipWarning" Width="9" Height="9" Fill="#282824" Margin="0,0,10,0"/>
+                                <TextBlock Name="TxtClipWarningMsg" 
+                                           Text="SISTEMA EN MONITOREO"
+                                           FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextDim}" VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <!-- Margen hasta 0 dBFS -->
+                            <TextBlock Grid.Column="1" Name="TxtClipThresholdVal" 
+                                       Text="MARGEN: ≥48 dB"
+                                       FontSize="11" FontWeight="Bold" Foreground="#E0E0DC" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ========================================================================= -->
+                <!-- VIEW 04: MICRÓFONO                                                        -->
+                <!-- ========================================================================= -->
+                <Grid Name="View04Microphone" Visibility="Collapsed" Margin="18,14">
+                    <Grid.Resources>
+                        <Style TargetType="ScrollBar">
+                            <Setter Property="Width" Value="10"/>
+                            <Setter Property="Template"><Setter.Value>
+                                <ControlTemplate TargetType="ScrollBar">
+                                    <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Margin="2,0">
+                                        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+                                        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="3" Background="{StaticResource BorderLight}"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                                        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+                                    </Track>
+                                </ControlTemplate>
+                            </Setter.Value></Setter>
+                        </Style>
+                        <Style x:Key="MicButtonStyle" TargetType="Button" BasedOn="{StaticResource TacticalBtnStyle}">
+                            <Style.Triggers>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                        <Style x:Key="MicCardStyle" TargetType="Border">
+                            <Setter Property="Background" Value="{StaticResource BgCard}"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource BorderDark}"/>
+                            <Setter Property="BorderThickness" Value="1"/>
+                            <Setter Property="CornerRadius" Value="8"/>
+                            <Setter Property="Padding" Value="16"/>
+                        </Style>
+                        <Style x:Key="MicLabelStyle" TargetType="TextBlock">
+                            <Setter Property="FontSize" Value="14"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter Property="Foreground" Value="{StaticResource SignalMint}"/>
+                        </Style>
+                    </Grid.Resources>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="Micrófono" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" Margin="0,0,18,0"/>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Style="{StaticResource MicCardStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Entrada de micrófono" Style="{StaticResource MicLabelStyle}" Margin="0,0,0,10"/>
+                                    <DockPanel Grid.Row="1" LastChildFill="True" Margin="0,0,0,12">
+                                        <Button Name="BtnMicRefresh" DockPanel.Dock="Right" Style="{StaticResource MicButtonStyle}" Content="ACTUALIZAR" Margin="8,0,0,0" Click="OnMicRefreshClick"/>
+                                        <ComboBox Name="CmbMicDevice" Style="{StaticResource TacticalComboBoxStyle}" SelectedValuePath="Tag" AutomationProperties.Name="Dispositivo de micrófono" SelectionChanged="OnMicDeviceChanged"/>
+                                    </DockPanel>
+                                    <StackPanel Grid.Row="2" Margin="0,0,0,12">
+                                        <DockPanel LastChildFill="True">
+                                            <Button Name="BtnMicCapture" Background="{StaticResource AccentOrange}" Foreground="{StaticResource BgDark}" DockPanel.Dock="Left" Content="GRABAR PRUEBA" Style="{StaticResource MicButtonStyle}" IsEnabled="False" Margin="0,0,8,0" Click="OnMicCaptureClick"/>
+                                            <Button Name="BtnMicMonitor" HorizontalAlignment="Left" DockPanel.Dock="Left" Content="ESCUCHAR EN WINDOWS" Style="{StaticResource MicButtonStyle}" IsEnabled="False" Click="OnMicMonitorClick"/>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,5,0,0">
+                                            <TextBlock DockPanel.Dock="Left" Text="Nivel de escucha" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                            <TextBlock DockPanel.Dock="Right" Name="TxtMicMonitorLevel" Text="−18 dB" Width="55" TextAlignment="Right" VerticalAlignment="Center"/>
+                                            <Slider Style="{StaticResource VoiceSlider}" Name="SliderMicMonitorLevel" Minimum="-36" Maximum="-6" Value="-18" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnMicMonitorLevelChanged" AutomationProperties.Name="Nivel de escucha en Windows" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <TextBlock Text="Usa auriculares para escucharte por la salida predeterminada de Windows." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,5,0,4"/>
+                                        <Button Name="BtnMicRoute" Content="APLICAR A DISCORD / OBS" Style="{StaticResource MicButtonStyle}" HorizontalAlignment="Left" IsEnabled="False" Margin="0,3,0,5" Click="OnMicRouteClick"/>
+                                        <TextBlock Name="TxtMicStatus" TextWrapping="Wrap"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="3" Margin="0,0,0,12">
+                                        <TextBlock Text="Patrón polar" Style="{StaticResource MicLabelStyle}" Margin="0,0,0,6"/>
+                                        <DockPanel Name="QuantumHardwareControls" Visibility="Collapsed" LastChildFill="True">
+                                            <Button Name="BtnApplyQuantumHardware" DockPanel.Dock="Right" Content="APLICAR" IsEnabled="False" Style="{StaticResource MicButtonStyle}" Margin="8,15,0,0" Click="OnApplyQuantumHardwareClick"/>
+                                            <UniformGrid Columns="2">
+                                                <StackPanel Margin="0,0,4,0">
+                                                    <TextBlock Text="Modo de captación"/>
+                                                    <ComboBox Name="CmbQuantumPattern" Style="{StaticResource TacticalComboBoxStyle}" AutomationProperties.Name="Patrón polar" Margin="0,3,0,0">
+                                                        <ComboBoxItem Content="Cardioide"/>
+                                                        <ComboBoxItem Content="Omnidireccional"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Margin="4,0,0,0">
+                                                    <TextBlock Text="Tono lateral · jack JBL"/>
+                                                    <ComboBox Name="CmbQuantumSidetone" Style="{StaticResource TacticalComboBoxStyle}" AutomationProperties.Name="Tono lateral del dispositivo" Margin="0,3,0,0">
+                                                        <ComboBoxItem Content="Desactivado"/>
+                                                        <ComboBoxItem Content="Bajo"/>
+                                                        <ComboBoxItem Content="Medio"/>
+                                                        <ComboBoxItem Content="Alto"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                            </UniformGrid>
+                                        </DockPanel>
+                                        <TextBlock Name="TxtQuantumHardwareStatus" Text="Selecciona un micrófono." TextWrapping="Wrap" FontSize="10" Margin="0,5,0,0"/>
+                                    </StackPanel>
+                                    <Border Grid.Row="4" Background="{StaticResource BgDark}" Padding="14,12" MinHeight="233">
+                                        <Viewbox Stretch="Uniform" MaxHeight="274">
+                                            <Grid Width="300" Height="222" VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Text="ORIGINAL" Foreground="{StaticResource TextWhite}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                    <Border Background="#262521" BorderBrush="{StaticResource BorderLight}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,9,0,9">
+                                                        <Canvas Name="CanvasMicInputMeter" Width="28" Height="154"/>
+                                                    </Border>
+                                                    <TextBlock Name="TxtMicInputPeak" Text="—" Foreground="{StaticResource TextWhite}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+                                                <Grid Grid.Column="1" Height="154" Margin="10,0">
+                                                    <TextBlock Text="0" Foreground="{StaticResource TextWhite}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                                    <TextBlock Text="−6" Foreground="{StaticResource TextWhite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,19,0,0"/>
+                                                    <TextBlock Text="−12" Foreground="{StaticResource TextWhite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,39,0,0"/>
+                                                    <TextBlock Text="−48" Foreground="{StaticResource TextWhite}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                </Grid>
+                                                <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Name="TxtMicOutputLabel" Text="PROCESADO" Foreground="{StaticResource TextWhite}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                    <Border Background="#262521" BorderBrush="{StaticResource BorderLight}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,9,0,9">
+                                                        <Canvas Name="CanvasMicOutputMeter" Width="28" Height="154"/>
+                                                    </Border>
+                                                    <TextBlock Name="TxtMicOutputPeak" Text="—" Foreground="{StaticResource TextWhite}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Viewbox>
+                                    </Border>
+                                    <TextBlock Grid.Row="5" Name="TxtMicClip" Text="Pico en dBFS" Style="{StaticResource MicLabelStyle}" FontSize="11" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+
+                            <Grid Grid.Column="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Border Style="{StaticResource MicCardStyle}" Margin="0,0,0,16">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Procesamiento de voz" Style="{StaticResource MicLabelStyle}" Margin="0,0,0,12"/>
+                                            <DockPanel Margin="0,0,0,12">
+                                                <TextBlock DockPanel.Dock="Left" Text="Compensación de ruido" FontWeight="SemiBold" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                                <ComboBox Name="CmbMicNoiseLevel" Style="{StaticResource TacticalComboBoxStyle}" SelectedIndex="2" SelectionChanged="OnMicNoiseLevelChanged" AutomationProperties.Name="Compensación de ruido">
+                                                    <ComboBoxItem Content="Desactivado"/>
+                                                    <ComboBoxItem Content="Bajo"/>
+                                                    <ComboBoxItem Content="Medio"/>
+                                                    <ComboBoxItem Content="Alto"/>
+                                                    <ComboBoxItem Content="Personalizado"/>
+                                                </ComboBox>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,0,0,12">
+                                                <TextBlock DockPanel.Dock="Left" Text="Reducción de ruido" FontWeight="SemiBold" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                                <ComboBox Name="CmbMicBackgroundLevel" Style="{StaticResource TacticalComboBoxStyle}" SelectedIndex="0" SelectionChanged="OnMicBackgroundChanged" AutomationProperties.Name="Reducción de ruido">
+                                                    <ComboBoxItem Content="Desactivado"/>
+                                                    <ComboBoxItem Content="Bajo"/>
+                                                    <ComboBoxItem Content="Medio"/>
+                                                    <ComboBoxItem Content="Alto"/>
+                                                </ComboBox>
+                                            </DockPanel>
+                                            <CheckBox Name="ChkMicDynamics" Content="DRC" ToolTip="Controla los picos y estabiliza el volumen de la voz." FontWeight="SemiBold" Checked="OnMicDynamicsChanged" Unchecked="OnMicDynamicsChanged" Margin="0,0,0,10"/>
+                                            <Expander Header="Avanzado" Foreground="{StaticResource TextDark}" Margin="0,0,0,10">
+                                                <StackPanel Margin="0,8,0,0">
+                                                    <DockPanel Margin="18,4,0,3">
+                                                        <TextBlock DockPanel.Dock="Left" Text="Umbral de ruido" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                        <TextBlock DockPanel.Dock="Right" Name="TxtMicGateThreshold" Text="−45 dBFS" Width="68" TextAlignment="Right" VerticalAlignment="Center"/>
+                                                        <Slider Style="{StaticResource VoiceSlider}" Name="SliderMicGateThreshold" Minimum="-65" Maximum="-20" Value="-45" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="OnMicNoiseThresholdChanged" AutomationProperties.Name="Umbral RMS de Voz cercana en dBFS"/>
+                                                    </DockPanel>
+                                                    <TextBlock Name="TxtMicGateActivity" Text="Graba una pausa para comprobar la atenuación." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="18,0,0,12"/>
+                                                    <DockPanel Margin="18,4,0,3">
+                                                        <TextBlock DockPanel.Dock="Left" Text="Umbral DRC" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                        <TextBlock DockPanel.Dock="Right" Name="TxtMicDynamicsThreshold" Text="−18 dBFS" Width="68" TextAlignment="Right" VerticalAlignment="Center"/>
+                                                        <Slider Style="{StaticResource VoiceSlider}" Name="SliderMicDynamicsThreshold" Minimum="-30" Maximum="-8" Value="-18" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" IsEnabled="False" VerticalAlignment="Center" ValueChanged="OnMicDynamicsChanged" AutomationProperties.Name="Umbral del compresor en dBFS"/>
+                                                    </DockPanel>
+                                                    <TextBlock Name="TxtMicDynamicsActivity" Text="Techo de salida de −1 dBFS." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="18,0,0,12"/>
+                                                </StackPanel>
+                                            </Expander>
+                                            <CheckBox Name="ChkMicClarity" Content="Ecualizador vocal" FontWeight="Bold" IsChecked="True" Checked="OnMicEffectsChanged" Unchecked="OnMicEffectsChanged"/>
+                                        </StackPanel>
+                                        <Grid Grid.Row="1" Name="PanelMicEq" Margin="0,10,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="146"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="62"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="30"/>
+                                                <RowDefinition Height="30"/>
+                                                <RowDefinition Height="30"/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Corte de graves" VerticalAlignment="Center"/>
+                                            <Slider Style="{StaticResource VoiceSlider}" Name="SliderMicHighPass" Grid.Column="1" Minimum="60" Maximum="160" Value="85" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="OnMicEffectsChanged" AutomationProperties.Name="Corte de graves en hertz"/>
+                                            <TextBlock Name="TxtMicHighPass" Grid.Column="2" Text="85 Hz" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                                            <TextBlock Grid.Row="1" Text="Cuerpo · 220 Hz" VerticalAlignment="Center"/>
+                                            <Slider Style="{StaticResource VoiceSlider}" Name="SliderMicBody" Grid.Row="1" Grid.Column="1" Minimum="-6" Maximum="6" Value="0" TickFrequency="0.5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="OnMicEffectsChanged" AutomationProperties.Name="Ganancia de cuerpo en decibelios"/>
+                                            <TextBlock Name="TxtMicBody" Grid.Row="1" Grid.Column="2" Text="0 dB" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                                            <TextBlock Grid.Row="2" Text="Presencia · 2,6 kHz" VerticalAlignment="Center"/>
+                                            <Slider Style="{StaticResource VoiceSlider}" Name="SliderMicPresence" Grid.Row="2" Grid.Column="1" Minimum="-6" Maximum="6" Value="3" TickFrequency="0.5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="OnMicEffectsChanged" AutomationProperties.Name="Ganancia de presencia en decibelios"/>
+                                            <TextBlock Name="TxtMicPresence" Grid.Row="2" Grid.Column="2" Text="+3 dB" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                        <Border Grid.Row="2" Background="{StaticResource BgDark}" MinHeight="108" Margin="0,8,0,8" Padding="8,6">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Viewbox Stretch="Fill">
+                                                    <Canvas Width="400" Height="82" ClipToBounds="True">
+                                                        <Path Data="M0,8.5 H400 M0,35.5 H400 M0,49 H400 M0,76 H400 M108,0 V82 M288,0 V82" Stroke="{StaticResource BorderLight}" Opacity="0.22" StrokeThickness="0.4"/>
+                                                        <Line X1="0" X2="400" Y1="22" Y2="22" Stroke="{StaticResource BorderLight}" StrokeThickness="0.5"/>
+                                                        <Polyline Name="LineMicEq" Stroke="{StaticResource AccentOrange}" StrokeThickness="2"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <DockPanel Grid.Row="1" LastChildFill="True" Margin="0,4,0,0">
+                                                    <TextBlock DockPanel.Dock="Left" Text="50 Hz" Foreground="{StaticResource TextWhite}" FontSize="10"/>
+                                                    <TextBlock DockPanel.Dock="Right" Text="12 kHz" Foreground="{StaticResource TextWhite}" FontSize="10"/>
+                                                    <TextBlock Text="RESPUESTA ESTIMADA" Foreground="{StaticResource TextWhite}" FontSize="10" HorizontalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Button Grid.Row="3" Name="BtnMicResetEq" Content="RESTABLECER EQ" Style="{StaticResource MicButtonStyle}" HorizontalAlignment="Left" Click="OnMicResetEqClick"/>
+                                    </Grid>
+                                </Border>
+                                <Border Grid.Row="1" Style="{StaticResource MicCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="Comparar grabación" Style="{StaticResource MicLabelStyle}" Margin="0,0,0,10"/>
+                                        <TextBlock Text="Escucha la misma toma con los efectos seleccionados o en su versión original. La prueba se conserva en memoria." TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Name="BtnMicPlayOriginal" Style="{StaticResource MicButtonStyle}" Content="▶ ORIGINAL" IsEnabled="False" Click="OnMicPlayClick"/>
+                                            <Button Name="BtnMicPlayProcessed" Grid.Column="2" Style="{StaticResource MicButtonStyle}" Content="▶ PROCESADO" IsEnabled="False" Click="OnMicPlayClick"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- ========================================================================= -->
+                <!-- VIEW 05: AJUSTES (SISTEMA Y PRUEBA)                                       -->
+                <!-- ========================================================================= -->
+                <Grid Name="View05Settings" Visibility="Collapsed" Margin="18,14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="Ajustes" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" Margin="0,0,18,0"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="20"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Column: Salida Digital & Calibración -->
+                        <StackPanel Grid.Column="0">
+                            <!-- Box: SALIDA DIGITAL -->
+                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="Salida digital" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
+                                    
+                                    <TextBlock Text="DISPOSITIVO" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+                                    <ComboBox Name="CmbSettingsDevice" Style="{StaticResource TacticalComboBoxStyle}" Margin="0,0,0,14" SelectionChanged="OnDeviceSelectionChanged"/>
+
+                                    <TextBlock Text="FRECUENCIA DE MUESTREO" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Button Name="BtnSample44" Grid.Column="0" Content="44.1" Style="{StaticResource TacticalBtnStyle}" Margin="0,0,3,0" Click="OnSampleRateClick"/>
+                                        <Button Name="BtnSample48" Style="{StaticResource TacticalBtnStyle}" Grid.Column="1" Content="48.0" Background="{StaticResource BgDark}" Foreground="#FFFFFF" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" FontWeight="Bold" Margin="3,0,3,0" Click="OnSampleRateClick"/>
+                                        <Button Name="BtnSample96" Grid.Column="2" Content="96.0" Style="{StaticResource TacticalBtnStyle}" Margin="3,0,0,0" Click="OnSampleRateClick"/>
+                                    </Grid>
+
+                                    <TextBlock Text="TAMAÑO DE BUFFER" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+                                    <ComboBox Name="CmbBufferSize" Style="{StaticResource TacticalComboBoxStyle}">
+                                        <ComboBoxItem Content="128 Samples (2.6 ms)" IsSelected="True"/>
+                                        <ComboBoxItem Content="256 Samples (5.3 ms)"/>
+                                        <ComboBoxItem Content="512 Samples (10.6 ms)"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Box: CALIBRACIÓN (Test Tone Generator) -->
+                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="Calibración" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
+                                    
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Button Name="BtnTone1kHz" Grid.Column="0" Content="TONO 1 kHz" Style="{StaticResource TacticalBtnStyle}" Click="OnTestToneClick"/>
+                                        <Slider Name="SliderToneVol" Style="{StaticResource VoiceSlider}" Grid.Column="1" Minimum="0" Maximum="100" Value="30" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    </Grid>
+
+                                    <TextBlock Text="BAJA EL VOLUMEN ANTES DE ACTIVAR. EL TONO SE DETIENE SOLO AL PULSAR DE NUEVO." FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentOrange}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Right Column: Programas & Diagnóstico -->
+                        <StackPanel Grid.Column="2">
+                            <!-- Box: PROGRAMAS (Profiles unificados con el motor) -->
+                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="Perfiles y rutas del motor" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,10"/>
+                                    <TextBlock Text="Rutas virtuales (CABLE-A / CABLE), dispositivos y salud de AudioHD.Engine ahora viven dentro de Ajustes avanzados." FontSize="12" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                    <Button Content="ABRIR RUTAS Y DISPOSITIVOS" Style="{StaticResource TacticalBtnStyle}" FontSize="11" FontWeight="Bold" Padding="12,8" HorizontalAlignment="Left" Margin="0,0,0,12" Click="OnOpenRoutesFromSettingsClick"/>
+                                    <TextBlock Text="Perfiles oficiales únicos: Competitive FPS · Immersive · Music Flat (gestiónalos desde Inicio o Gaming)." FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Box: DIAGNÓSTICO -->
+                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="Sesión" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
+                                    
+                                    <TextBlock Text="{Binding Text, ElementName=TxtHeaderOutputDevice}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <TextBlock Name="TxtDiagSessionTime" Text="MOTOR ACTIVO · 5 MACROS · SESIÓN 00:06:45" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
+
+                                    <Button Content="RESTAURAR FÁBRICA" BorderBrush="{StaticResource AccentOrange}" Foreground="{StaticResource AccentOrange}" Background="Transparent" BorderThickness="1" FontSize="11" FontWeight="Black" Padding="0,8" Cursor="Hand" Click="OnFactoryResetClick"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- VIEW 06: RUTAS DEL MOTOR NATIVO -->
+                <Grid Name="View06Routes" Visibility="Collapsed" Margin="18,14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Name="BannerForeignEngine" Grid.Row="0" Visibility="Collapsed" Background="#3B2416" BorderBrush="#E08B3C" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,12">
+                        <DockPanel>
+                            <Button Name="BtnCloseForeignEngine" DockPanel.Dock="Right" Content="Cerrar ese motor" Style="{StaticResource TacticalBtnStyle}" Padding="10,4" Margin="12,0,0,0" Click="OnCloseForeignEngineClick"/>
+                            <TextBlock Name="TxtForeignEngine" TextWrapping="Wrap" Foreground="#FFD8B0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Name="BannerUnresponsiveEngine" Grid.Row="0" Visibility="Collapsed" Background="#3B1818" BorderBrush="#DC3C3C" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,12">
+                        <DockPanel>
+                            <Button Name="BtnRestartEngine" DockPanel.Dock="Right" Content="Reiniciar motor" Style="{StaticResource TacticalBtnStyle}" Padding="10,4" Margin="12,0,0,0" Click="OnRestartEngineClick"/>
+                            <TextBlock Text="El motor no responde." TextWrapping="Wrap" Foreground="#FFD0D0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- RUTA DE JUEGO -->
+                    <Border Grid.Column="0" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="16">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <Ellipse Name="IndRouteGameHealth" Width="12" Height="12" Fill="#666666" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="RUTA DE JUEGO" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center"/>
+                                <TextBlock Name="TxtRouteGameHealth" Text="Inactiva" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Text="Entrada (Cable virtual)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                            <ComboBox Name="CmbRouteGameIn" Height="28" Margin="0,0,0,10"/>
+                            <TextBlock Text="Salida (Audífonos)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                            <ComboBox Name="CmbRouteGameOut" Height="28" Margin="0,0,0,12"/>
+                            <DockPanel Margin="0,0,0,12">
+                                <Button Name="BtnRouteGameToggle" Content="INICIAR JUEGO" Style="{StaticResource TacticalBtnStyle}" Padding="14,6" Click="OnRouteGameToggleClick"/>
+                                <CheckBox Name="ChkRouteGameBypass" Content="Bypass" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center" Margin="12,0,0,0" Click="OnRouteBypassChanged"/>
+                            </DockPanel>
+                            <TextBlock Text="Preset" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                            <ComboBox Name="CmbRoutePreset" Height="28" Margin="0,0,0,10" SelectionChanged="OnRoutePresetChanged">
+                                <ComboBoxItem Content="competitive-fps" IsSelected="True"/>
+                                <ComboBoxItem Content="immersive"/>
+                                <ComboBoxItem Content="music-flat"/>
+                            </ComboBox>
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="Pasos" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                <TextBlock Name="TxtRouteFootsteps" Text="50 %" FontSize="11" Foreground="{StaticResource TextWhite}" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Slider Name="SldRouteFootsteps" Minimum="0" Maximum="100" Value="50" Margin="0,0,0,12" ValueChanged="OnRouteFootstepsChanged"/>
+                            <TextBlock Text="Medidores (≤ 30 Hz)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Entrada" FontSize="10" Foreground="{StaticResource TextDim}"/>
+                            <ProgressBar Name="PbGameIn" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
+                            <TextBlock Text="Salida" FontSize="10" Foreground="{StaticResource TextDim}"/>
+                            <ProgressBar Name="PbGameOut" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
+                            <TextBlock Text="Reducción de ganancia (dB)" FontSize="10" Foreground="{StaticResource TextDim}"/>
+                            <ProgressBar Name="PbGameGr" Minimum="0" Maximum="24" Height="6" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- RUTA DE MICRÓFONO -->
+                    <Border Grid.Column="2" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="16">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <Ellipse Name="IndRouteMicHealth" Width="12" Height="12" Fill="#666666" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="RUTA DE MICRÓFONO" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center"/>
+                                <TextBlock Name="TxtRouteMicHealth" Text="Inactiva" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Text="Entrada (Micrófono)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                            <ComboBox Name="CmbRouteMicIn" Height="28" Margin="0,0,0,10"/>
+                            <TextBlock Text="Salida (Cable voz)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                            <ComboBox Name="CmbRouteMicOut" Height="28" Margin="0,0,0,12"/>
+                            <DockPanel Margin="0,0,0,12">
+                                <Button Name="BtnRouteMicToggle" Content="INICIAR MICRÓFONO" Style="{StaticResource TacticalBtnStyle}" Padding="14,6" Click="OnRouteMicToggleClick"/>
+                                <CheckBox Name="ChkRouteMicBypass" Content="Bypass" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center" Margin="12,0,0,0" Click="OnRouteMicBypassChanged"/>
+                            </DockPanel>
+                            <TextBlock Text="Medidores (≤ 30 Hz)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,12,0,4"/>
+                            <TextBlock Text="Entrada" FontSize="10" Foreground="{StaticResource TextDim}"/>
+                            <ProgressBar Name="PbMicIn" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
+                            <TextBlock Text="Salida" FontSize="10" Foreground="{StaticResource TextDim}"/>
+                            <ProgressBar Name="PbMicOut" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
+                            <TextBlock Text="Reducción de ganancia (dB)" FontSize="10" Foreground="{StaticResource TextDim}"/>
+                            <ProgressBar Name="PbMicGr" Minimum="0" Maximum="24" Height="6" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- VISTAS SONDA NEXT (MVVM) -->
+                <views:AudioStudioView x:Name="ViewAudioStudio" Visibility="Visible" DataContext="{Binding Studio}"/>
+                <views:HomeView x:Name="ViewNextHome" Visibility="Collapsed" DataContext="{Binding Home}"/>
+                <views:GamingView x:Name="ViewNextGaming" Visibility="Collapsed" DataContext="{Binding Gaming}"/>
+                <views:VoiceView x:Name="ViewNextVoice" Visibility="Collapsed" DataContext="{Binding Voice}"/>
+                <views:MixerView x:Name="ViewNextMixer" Visibility="Collapsed" DataContext="{Binding Mixer}"/>
+
+                <!-- VIEW 07: CAPTURE STUDIO (SECCIÓN RESERVADA, SIN FUNCIONES SIMULADAS) -->
+                <views:CaptureStudioPlaceholderView x:Name="View07Capture" Visibility="Collapsed" DataContext="{Binding Capture}"/>
+
+                <!-- CLIPS (UI-01: estado vacío elegante, sin funciones simuladas) -->
+                <Grid x:Name="ViewClipsPlaceholder" Visibility="Collapsed" Margin="26,22">
+                    <controls:EmptyState StatusLabel="En desarrollo · UI-05"
+                                         Title="Clips y replay buffer"
+                                         Description="Aquí se gestionarán tus clips guardados, duración del buffer y atajos cuando el proceso independiente de captura esté conectado."/>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- Elementos heredados ocultos para mantener compatibilidad sin modificar lógica de audio -->
+        <StackPanel Grid.Row="2" Visibility="Collapsed">
+            <Ellipse Name="DotLedEngineHeader"/>
+            <TextBlock Name="TxtHeaderEngineStatus"/>
+            <TextBlock Name="TxtHeaderOutputDevice"/>
+            <Canvas Name="CanvasSidebarSpectrum"/>
+            <Button Name="BtnSidebarMotor"/>
+            <TextBlock Name="TxtBottomHint"/>
+            <TextBlock Name="TxtClock"/>
+            <RadioButton Name="NavTabStudio"/>
+            <RadioButton Name="NavTabHome"/>
+            <RadioButton Name="NavTabGaming"/>
+            <RadioButton Name="NavTabVoice"/>
+            <RadioButton Name="NavTabMixerNext"/>
+            <RadioButton Name="NavTabCapture"/>
+            <RadioButton Name="NavTabRoutes"/>
+            <RadioButton Name="NavTabSettings"/>
+            <RadioButton Name="NavTabSignal"/>
+            <RadioButton Name="NavTabPlot"/>
+            <RadioButton Name="NavTabMixer"/>
+            <RadioButton Name="NavTabMicrophone"/>
+        </StackPanel>
+    </Grid>
+</Window>

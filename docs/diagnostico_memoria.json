@@ -1,0 +1,102 @@
+{
+    "PageFileUsage":  [
+                          {
+                              "CurrentUsageMB":  6557,
+                              "AllocatedMB":  15902,
+                              "Name":  "C:\\pagefile.sys",
+                              "PeakUsageMB":  11106
+                          }
+                      ],
+    "ResourceExhaustionEvents":  [
+
+                                 ],
+    "RAM_Libre_GB":  6.06,
+    "ApplicationCrashes":  [
+
+                           ],
+    "RAM_Total_GB":  15.9,
+    "Virtual_Total_GB":  31.43,
+    "MonitoredProcesses":  [
+                               {
+                                   "Handles":  616,
+                                   "Name":  "Audio_HD",
+                                   "PrivateMemoryMB":  80.75,
+                                   "PID":  3036,
+                                   "Threads":  10,
+                                   "WorkingSetMB":  100.71
+                               },
+                               {
+                                   "Handles":  1160,
+                                   "Name":  "audiodg",
+                                   "PrivateMemoryMB":  59.06,
+                                   "PID":  5720,
+                                   "Threads":  29,
+                                   "WorkingSetMB":  18.57
+                               },
+                               {
+                                   "Handles":  765,
+                                   "Name":  "Discord",
+                                   "PrivateMemoryMB":  170.77,
+                                   "PID":  6488,
+                                   "Threads":  54,
+                                   "WorkingSetMB":  135.26
+                               },
+                               {
+                                   "Handles":  183,
+                                   "Name":  "Discord",
+                                   "PrivateMemoryMB":  9.13,
+                                   "PID":  15224,
+                                   "Threads":  7,
+                                   "WorkingSetMB":  4.29
+                               },
+                               {
+                                   "Handles":  363,
+                                   "Name":  "Discord",
+                                   "PrivateMemoryMB":  19.46,
+                                   "PID":  21060,
+                                   "Threads":  17,
+                                   "WorkingSetMB":  26.16
+                               },
+                               {
+                                   "Handles":  1150,
+                                   "Name":  "Discord",
+                                   "PrivateMemoryMB":  114.36,
+                                   "PID":  22132,
+                                   "Threads":  59,
+                                   "WorkingSetMB":  50.05
+                               },
+                               {
+                                   "Handles":  1359,
+                                   "Name":  "Discord",
+                                   "PrivateMemoryMB":  522.72,
+                                   "PID":  22500,
+                                   "Threads":  75,
+                                   "WorkingSetMB":  581.2
+                               },
+                               {
+                                   "Handles":  263,
+                                   "Name":  "Discord",
+                                   "PrivateMemoryMB":  10.37,
+                                   "PID":  23292,
+                                   "Threads":  8,
+                                   "WorkingSetMB":  1.35
+                               },
+                               {
+                                   "Handles":  312,
+                                   "Name":  "DiscordSystemHelper",
+                                   "PrivateMemoryMB":  3.84,
+                                   "PID":  21180,
+                                   "Threads":  6,
+                                   "WorkingSetMB":  5.43
+                               },
+                               {
+                                   "Handles":  299,
+                                   "Name":  "DiscordSystemHelper",
+                                   "PrivateMemoryMB":  2.84,
+                                   "PID":  21716,
+                                   "Threads":  5,
+                                   "WorkingSetMB":  1.46
+                               }
+                           ],
+    "Virtual_Libre_GB":  9.52
+}

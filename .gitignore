@@ -1,0 +1,32 @@
+# Build outputs & binaries
+bin/
+obj/
+dist_standalone/
+Audio_HD_Engine/build*/
+Audio_HD_Engine/release/
+Audio_HD_Engine/_deps/
+Audio_HD_Engine/third_party/cache/
+copilot_bundle/
+
+# Compiled / large binary artifacts
+*.exe
+*.dll
+*.lib
+*.exp
+*.obj
+*.pdb
+*.ilk
+*.wav
+*.onnx
+*.tar.gz
+*.zip
+*.log
+
+# Tooling / IDE / local caches
+.vs/
+.vscode/
+.freebuff/
+.mycli-fts/
+__pycache__/
+*.pyc
+.pytest_cache/

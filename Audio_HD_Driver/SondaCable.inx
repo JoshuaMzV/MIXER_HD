@@ -1,0 +1,116 @@
+[Version]
+Signature   = "$Windows NT$"
+Class       = MEDIA
+ClassGUID   = {4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider    = %Provider%
+DriverVer   = 11/25/2026,0.1.0.0
+CatalogFile = SondaCable.cat
+PnpLockDown = 1
+
+[Manufacturer]
+%Provider%=Sonda,NT$ARCH$.10.0...22621
+
+[Sonda.NT$ARCH$.10.0...22621]
+%DeviceName%=SondaCable,Root\SONDA_VOICE_CABLE
+
+[SourceDisksNames]
+1=%DeviceName%,,,
+
+[SourceDisksFiles]
+SondaCable.sys=1
+
+[DestinationDirs]
+Sonda.Files=13
+
+[Sonda.Files]
+SondaCable.sys
+
+[SondaCable.NT]
+Include=ks.inf,wdmaudio.inf
+Needs=KS.Registration,WDMAUDIO.Registration
+CopyFiles=Sonda.Files
+
+[SondaCable.NT.Services]
+AddService=SondaVoiceCable,0x00000002,Sonda.Service
+
+[Sonda.Service]
+DisplayName=%DeviceName%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%13%\SondaCable.sys
+
+[SondaCable.NT.Wdf]
+KmdfService=SondaVoiceCable,Sonda.Wdf
+
+[Sonda.Wdf]
+KmdfLibraryVersion=$KMDFVERSION$
+
+[SondaCable.NT.HW]
+AddReg=Sonda.Hw
+
+[Sonda.Hw]
+HKR,,DeviceType,0x10001,0x0000001D
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GRGWGX;;;BA)(A;;GRGWGX;;;WD)(A;;GRGWGX;;;RC)"
+
+[SondaCable.NT.Interfaces]
+AddInterface=%Audio%,"WaveSpeaker",Sonda.Render
+AddInterface=%Render%,"WaveSpeaker",Sonda.Render
+AddInterface=%Realtime%,"WaveSpeaker",Sonda.Render
+AddInterface=%Audio%,"TopologySpeaker",Sonda.RenderTopology
+AddInterface=%Topology%,"TopologySpeaker",Sonda.RenderTopology
+AddInterface=%Audio%,"WaveMicIn",Sonda.Capture
+AddInterface=%Capture%,"WaveMicIn",Sonda.Capture
+AddInterface=%Realtime%,"WaveMicIn",Sonda.Capture
+AddInterface=%Audio%,"TopologyMicIn",Sonda.CaptureTopology
+AddInterface=%Topology%,"TopologyMicIn",Sonda.CaptureTopology
+
+[Sonda.Render]
+AddReg=Sonda.Render.Reg
+
+[Sonda.Render.Reg]
+HKR,,CLSID,,%KsProxy%
+HKR,,FriendlyName,,%RenderName%
+
+[Sonda.Capture]
+AddReg=Sonda.Capture.Reg
+
+[Sonda.Capture.Reg]
+HKR,,CLSID,,%KsProxy%
+HKR,,FriendlyName,,%CaptureName%
+
+[Sonda.RenderTopology]
+AddReg=Sonda.RenderTopology.Reg
+
+[Sonda.RenderTopology.Reg]
+HKR,,CLSID,,%KsProxy%
+HKR,,FriendlyName,,%RenderName%
+HKR,EP\0,%Association%,,%AnyNode%
+HKR,EP\0,%EventDriven%,0x00010001,1
+HKR,EP\0,%NeverDefault%,0x00010001,0x00000307
+
+[Sonda.CaptureTopology]
+AddReg=Sonda.CaptureTopology.Reg
+
+[Sonda.CaptureTopology.Reg]
+HKR,,CLSID,,%KsProxy%
+HKR,,FriendlyName,,%CaptureName%
+HKR,EP\0,%Association%,,%AnyNode%
+HKR,EP\0,%EventDriven%,0x00010001,1
+HKR,EP\0,%NeverDefault%,0x00010001,0x00000307
+
+[Strings]
+Provider="SONDA"
+DeviceName="SONDA Virtual Audio"
+RenderName="SONDA Cable In"
+CaptureName="SONDA Microphone"
+KsProxy="{17CCA71B-ECD7-11D0-B908-00A0C9223196}"
+Audio="{6994AD04-93EF-11D0-A3CC-00A0C9223196}"
+Render="{65E8773E-8F56-11D0-A3B9-00A0C9223196}"
+Capture="{65E8773D-8F56-11D0-A3B9-00A0C9223196}"
+Realtime="{EB115FFC-10C8-4964-831D-6DCB02E6F23F}"
+Topology="{DDA54A40-1E4C-11D1-A050-405705C10000}"
+AnyNode="{00000000-0000-0000-0000-000000000000}"
+Association="{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},2"
+EventDriven="{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},7"
+NeverDefault="{F3E80BEF-1723-4FF2-BCC4-7F83DC5E46D4},3"

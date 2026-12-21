@@ -1,0 +1,159 @@
+<UserControl x:Class="Audio_HD.Views.VoiceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Audio_HD.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="26,20" MaxWidth="1120" HorizontalAlignment="Stretch">
+            <DockPanel Margin="0,0,0,18">
+                <StackPanel>
+                    <TextBlock Text="VOICE STUDIO" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                    <TextBlock Text="Única ruta procesada: Micrófono físico → AudioHD.Engine → CABLE Input → Discord / OBS."
+                               FontSize="12" Foreground="{DynamicResource AccentOrange}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button Content="Bypass Mic" Command="{Binding ToggleBypassCommand}"
+                            Padding="12,6" Margin="0,0,8,0" FontSize="11" FontWeight="Bold"
+                            Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextWhite}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                    <Button Content="Grabación de prueba (legacy)" Tag="04_MICROFONO" Click="OnNavigateShortcutClick"
+                            Padding="12,6" FontSize="11"
+                            Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMuted}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- LIMPIEZA DE VOZ -->
+                <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource AccentOrange}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="LIMPIEZA DE VOZ" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource AccentOrangeSoft}" CornerRadius="8" Padding="8,2" HorizontalAlignment="Right">
+                                <TextBlock Text="CONECTADO AL DSP" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AccentOrange}"/>
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding CleanStateDisplay}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SignalMint}" Margin="0,0,0,10"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <Button Content="Estándar (RNNoise)" Command="{Binding SetCleanStandardCommand}"
+                                    Padding="12,7" Margin="0,0,8,0" FontSize="11" FontWeight="SemiBold"
+                                    Background="{DynamicResource BgDark}" Foreground="{DynamicResource TextWhite}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                            <Button Content="Máxima (DFN3)" Command="{Binding SetCleanMaxCommand}"
+                                    Padding="12,7" FontSize="11" FontWeight="SemiBold"
+                                    Background="{DynamicResource BgDark}" Foreground="{DynamicResource TextWhite}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/>
+                        </StackPanel>
+
+                        <controls:LabeledSlider x:Name="VoiceGateSlider"
+                                                Label="Umbral de compuerta de ruido"
+                                                DisplayValue="{Binding ThresholdDisplay}"
+                                                Minimum="-70" Maximum="-15" TickFrequency="1"
+                                                Value="{Binding PendingThresholdDb, Mode=TwoWay}"
+                                                PreviewMouseUp="OnGateCommit"
+                                                KeyUp="OnGateKeyCommit"
+                                                Margin="0,0,0,10"/>
+
+                        <TextBlock Text="{Binding AlgoLatencyMs, StringFormat='Latencia algorítmica: {0:0.0} ms'}" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock Text="{Binding DfnCpuPct, StringFormat='CPU hilo DFN3: {0:0.0} % de 1 núcleo'}" FontSize="11" Foreground="{DynamicResource TextDim}" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding CleanError}" FontSize="11" Foreground="{DynamicResource AccentOrange}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ECUALIZACIÓN VOCAL -->
+                <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource AccentOrange}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="ECUALIZACIÓN VOCAL" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                            <CheckBox x:Name="VoiceEqToggle" DockPanel.Dock="Right" Content="Activa"
+                                      IsChecked="{Binding ConfirmedEqEnabled, Mode=OneWay}"
+                                      Click="OnEqToggleClick"
+                                      Foreground="{DynamicResource TextWhite}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+
+                        <controls:LabeledSlider x:Name="VoiceHpfSlider"
+                                                Label="Corte de graves (HPF)"
+                                                DisplayValue="{Binding HighPassDisplay}"
+                                                Minimum="60" Maximum="160" TickFrequency="5"
+                                                Value="{Binding PendingHighPassHz, Mode=TwoWay}"
+                                                PreviewMouseUp="OnEqCommit" KeyUp="OnEqKeyCommit"
+                                                Margin="0,0,0,10"/>
+
+                        <controls:LabeledSlider x:Name="VoiceBodySlider"
+                                                Label="Cuerpo · 220 Hz"
+                                                DisplayValue="{Binding BodyDisplay}"
+                                                Minimum="-6" Maximum="6" TickFrequency="0.5"
+                                                Value="{Binding PendingBodyDb, Mode=TwoWay}"
+                                                PreviewMouseUp="OnEqCommit" KeyUp="OnEqKeyCommit"
+                                                Margin="0,0,0,10"/>
+
+                        <controls:LabeledSlider x:Name="VoicePresenceSlider"
+                                                Label="Presencia · 2,6 kHz"
+                                                DisplayValue="{Binding PresenceDisplay}"
+                                                Minimum="-6" Maximum="6" TickFrequency="0.5"
+                                                Value="{Binding PendingPresenceDb, Mode=TwoWay}"
+                                                PreviewMouseUp="OnEqCommit" KeyUp="OnEqKeyCommit"
+                                                Margin="0,0,0,12"/>
+
+                        <controls:EqCurveView CurvePoints="{Binding EqCurvePoints}" Height="56"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- DINÁMICA -->
+                <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="DINÁMICA" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource BgDark}" CornerRadius="8" Padding="8,2" HorizontalAlignment="Right">
+                                <TextBlock Text="PERFIL FIJO" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/>
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock Text="• Compresor vocal activo: umbral −20 dB, ratio 3:1, ataque 5 ms, recuperación 80 ms."
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="• Limitador de seguridad: techo en −1 dBFS (0 recorte)."
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="• Control de umbral personalizado desde UI: pendiente de exposición por IPC."
+                                   FontSize="11" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- MICRÓFONO FÍSICO VS VIRTUAL (SIN CAPTURA DUPLICADA) -->
+                <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}"
+                        BorderThickness="1" CornerRadius="10" Padding="18">
+                    <StackPanel>
+                        <TextBlock Text="ENRUTAMIENTO Y DISCORD / OBS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextWhite}" Margin="0,0,0,12"/>
+
+                        <Border Background="{DynamicResource BgDark}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="ENTRADA · MICRÓFONO FÍSICO (solo AudioHD.Engine)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/>
+                                <TextBlock Text="{Binding PhysicalInputName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextWhite}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource BgDark}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="SALIDA VIRTUAL PARA DISCORD / OBS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentOrange}"/>
+                                <TextBlock Text="{Binding DiscordDeviceName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SignalMint}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="No se abre ninguna captura paralela en C#. Desactiva Krisp y AGC en Discord para evaluar la voz real procesada."
+                                   FontSize="11" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

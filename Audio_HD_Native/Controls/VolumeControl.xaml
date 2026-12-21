@@ -1,0 +1,14 @@
+<UserControl x:Class="Audio_HD.Controls.VolumeControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <StackPanel>
+        <DockPanel Margin="0,0,0,4">
+            <TextBlock Text="{Binding Label, ElementName=Root}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"/>
+            <CheckBox Content="Mute" IsChecked="{Binding IsMuted, ElementName=Root, Mode=TwoWay}"
+                      Foreground="{DynamicResource TextMuted}" FontSize="10" HorizontalAlignment="Right"/>
+        </DockPanel>
+        <Slider Minimum="0" Maximum="100" Value="{Binding Volume, ElementName=Root, Mode=TwoWay}"
+                TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"/>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,83 @@
+{
+    "id": "cs2",
+    "name": "Counter-Strike 2",
+    "description": "Claridad milimétrica en pasos de rotación, caídas de tejados, zoom de AWP y desactivación de C4.",
+    "target_processes": [
+        "cs2.exe"
+    ],
+    "window_titles": [
+        "Counter-Strike 2"
+    ],
+    "macro_controls": {
+        "footsteps_boost": 75,
+        "gunshot_limiter": 70,
+        "bass_cleanup": 65,
+        "spatial_clarity": 75
+    },
+    "eq_bands": [
+        {
+            "freq": 40,
+            "gain_db": -6.0,
+            "q": 1.0,
+            "type": "highpass",
+            "label": "Rumble Clean"
+        },
+        {
+            "freq": 130,
+            "gain_db": 1.5,
+            "q": 1.4,
+            "type": "peaking",
+            "label": "Step Impact"
+        },
+        {
+            "freq": 400,
+            "gain_db": -2.5,
+            "q": 1.1,
+            "type": "peaking",
+            "label": "Clutter Cut"
+        },
+        {
+            "freq": 1000,
+            "gain_db": 1.8,
+            "q": 1.3,
+            "type": "peaking",
+            "label": "Bomb Defuse/Beep"
+        },
+        {
+            "freq": 2500,
+            "gain_db": 4.2,
+            "q": 2.0,
+            "type": "peaking",
+            "label": "Footsteps & Jump Land"
+        },
+        {
+            "freq": 3800,
+            "gain_db": 3.0,
+            "q": 1.6,
+            "type": "peaking",
+            "label": "AWP Scope / Reload"
+        },
+        {
+            "freq": 5800,
+            "gain_db": -2.5,
+            "q": 1.8,
+            "type": "peaking",
+            "label": "AK47 Harshness Cut"
+        },
+        {
+            "freq": 10000,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "highshelf",
+            "label": "Spatial Treble"
+        }
+    ],
+    "compressor": {
+        "enabled": true,
+        "threshold_db": -16.0,
+        "ratio": 3.8,
+        "attack_ms": 2.5,
+        "release_ms": 90.0,
+        "makeup_gain_db": 2.5
+    }
+}

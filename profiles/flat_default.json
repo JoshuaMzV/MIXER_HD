@@ -1,0 +1,79 @@
+{
+    "id": "flat_default",
+    "name": "Neutro / Música & Películas",
+    "description": "Respuesta plana y natural sin procesamiento dinámico agresivo. Ideal para YouTube, Spotify o descanso.",
+    "target_processes": [],
+    "window_titles": [],
+    "macro_controls": {
+        "footsteps_boost": 0,
+        "gunshot_limiter": 0,
+        "bass_cleanup": 0,
+        "spatial_clarity": 0
+    },
+    "eq_bands": [
+        {
+            "freq": 40,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "peaking",
+            "label": "Sub-Bass"
+        },
+        {
+            "freq": 120,
+            "gain_db": 0.0,
+            "q": 1.4,
+            "type": "peaking",
+            "label": "Bass"
+        },
+        {
+            "freq": 400,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "peaking",
+            "label": "Low-Mid"
+        },
+        {
+            "freq": 1000,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "peaking",
+            "label": "Mid"
+        },
+        {
+            "freq": 2800,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "peaking",
+            "label": "High-Mid"
+        },
+        {
+            "freq": 4000,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "peaking",
+            "label": "Presence"
+        },
+        {
+            "freq": 6000,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "peaking",
+            "label": "Brilliance"
+        },
+        {
+            "freq": 10000,
+            "gain_db": 0.0,
+            "q": 1.0,
+            "type": "highshelf",
+            "label": "Air"
+        }
+    ],
+    "compressor": {
+        "enabled": false,
+        "threshold_db": 0.0,
+        "ratio": 1.0,
+        "attack_ms": 10.0,
+        "release_ms": 100.0,
+        "makeup_gain_db": 0.0
+    }
+}
