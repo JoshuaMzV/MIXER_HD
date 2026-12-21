@@ -30,3 +30,5 @@ copilot_bundle/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+AudioHD.Clips/target/

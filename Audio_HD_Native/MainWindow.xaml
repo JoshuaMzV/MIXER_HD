@@ -1499,7 +1499,7 @@
                     <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="14" Padding="22" VerticalAlignment="Top" MaxWidth="680">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,12">
-                                <TextBlock Text="Clips (NVENC 720p60 · Discord 20 MB)" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding ElementName=CmbClipsQuality, Path=SelectedItem.Content, StringFormat='Clips (NVENC · {0})'}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
                                 <Button DockPanel.Dock="Right" Content="Reiniciar" Command="{Binding Shell.ClipsRestartCommand}" HorizontalAlignment="Right" Padding="10,4" FontSize="11"/>
                             </DockPanel>
                             <TextBlock Text="{Binding Shell.ClipsStatusText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrange}" Margin="0,0,0,6"/>
@@ -1520,7 +1520,7 @@
                                     <ComboBox x:Name="CmbClipsQuality" SelectedIndex="1">
                                         <ComboBoxItem Content="Ligero 720p30 (2.5 Mbps)" Tag="ligero"/>
                                         <ComboBoxItem Content="Discord 20 MB (720p60 · 4.8 Mbps)" Tag="discord_20mb"/>
-                                        <ComboBoxItem Content="Alta calidad (1080p60 · 8.0 Mbps)" Tag="alta"/>
+                                        <ComboBoxItem Content="Alta calidad (1080p60 · 8.0 Mbps — No cabe en Discord 20 MB)" Tag="alta"/>
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
@@ -1540,7 +1540,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Audio del juego (captura)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Audio del PC (lo que escuchas)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
                                     <ComboBox x:Name="CmbClipsGameAudio"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">

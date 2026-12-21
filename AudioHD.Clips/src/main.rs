@@ -1,8 +1,11 @@
 #![windows_subsystem = "windows"]
 
+mod audio;
+
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::ffi::OsStr;
+use std::fs::{self, OpenOptions};
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -11,7 +14,7 @@ use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    Arc, Mutex,
+    mpsc, Arc, Mutex,
 };
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -46,6 +49,8 @@ struct ClipsConfig {
     hotkey: String,
     game_audio_device: String,
     mic_audio_device: String,
+    game_volume: f32,
+    mic_volume: f32,
 }
 
 impl Default for ClipsConfig {
@@ -66,7 +71,56 @@ impl Default for ClipsConfig {
             hotkey: "Alt+F10".to_string(),
             game_audio_device: String::new(),
             mic_audio_device: String::new(),
+            game_volume: 1.0,
+            mic_volume: 1.0,
         }
+    }
+}
+
+fn find_ffmpeg_exe() -> PathBuf {
+    if let Ok(mut exe_dir) = std::env::current_exe() {
+        exe_dir.pop();
+        let local = exe_dir.join("ffmpeg.exe");
+        if local.exists() {
+            return local;
+        }
+    }
+    if let Ok(path_var) = std::env::var("PATH") {
+        for p in std::env::split_paths(&path_var) {
+            let candidate = p.join("ffmpeg.exe");
+            if candidate.exists() {
+                return candidate;
+            }
+        }
+    }
+    PathBuf::from(r"D:\Dev\ffmpeg\bin\ffmpeg.exe")
+}
+
+fn get_log_path() -> PathBuf {
+    let base = std::env::var("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("."));
+    let dir = base.join("AudioHD");
+    let _ = fs::create_dir_all(&dir);
+    let log = dir.join("clips.log");
+    if let Ok(meta) = fs::metadata(&log) {
+        if meta.len() > 2 * 1024 * 1024 {
+            let rotated = dir.join("clips.log.1");
+            let _ = fs::remove_file(&rotated);
+            let _ = fs::rename(&log, &rotated);
+        }
+    }
+    log
+}
+
+fn append_log(msg: &str) {
+    let log_path = get_log_path();
+    if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(log_path) {
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(f, "[{ts}] {msg}");
     }
 }
 
@@ -188,8 +242,9 @@ fn save_clip_now(state: &SharedState) -> Result<LastClipInfo, String> {
         return Err("buffer_empty".to_string());
     }
 
+    let ffmpeg_exe = find_ffmpeg_exe();
     // Remux rápido a MP4 (faststart) sin recodificar (-c copy).
-    let mut remux = Command::new(r"D:\Dev\ffmpeg\bin\ffmpeg.exe")
+    let mut remux = Command::new(&ffmpeg_exe)
         .args([
             "-y",
             "-hide_banner",
@@ -226,7 +281,7 @@ fn save_clip_now(state: &SharedState) -> Result<LastClipInfo, String> {
         let target_kbps = ((19_000_000u64 * 8) / (cfg.duration_s.max(1) as u64) / 1000).saturating_sub(160).max(800);
         let tmp_path = out_path.with_extension("tmp.mp4");
         let _ = std::fs::rename(&out_path, &tmp_path);
-        let re = Command::new(r"D:\Dev\ffmpeg\bin\ffmpeg.exe")
+        let re = Command::new(&ffmpeg_exe)
             .args([
                 "-y", "-hide_banner", "-loglevel", "error",
                 "-i", tmp_path.to_str().unwrap_or(""),
@@ -320,63 +375,85 @@ fn main() {
     let ring_state = Arc::clone(&state);
     thread::spawn(move || {
         let mut child: Option<Child> = None;
+        let mut audio_handle: Option<audio::AudioMixerHandle> = None;
         let mut start = Instant::now();
+        let mut ts_carry: Vec<u8> = Vec::with_capacity(188);
+        let audio_err_slot: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+
         while ring_state.running.load(Ordering::Relaxed) {
+            if let Ok(mut ae) = audio_err_slot.lock() {
+                if let Some(msg) = ae.take() {
+                    *ring_state.error.lock().unwrap() = msg;
+                }
+            }
+
             if ring_state.armed.load(Ordering::Relaxed) {
                 if child.is_none() {
+                    // Vaciar el anillo al iniciar/reiniciar ffmpeg para no mezclar sesiones.
+                    ring_state.ring.lock().unwrap().clear();
+                    ts_carry.clear();
+                    *ring_state.error.lock().unwrap() = String::new();
+
                     let cfg = ring_state.config.lock().unwrap().clone();
                     start = Instant::now();
-                    let vf = format!("scale={}:{}", cfg.width, cfg.height);
+
+                    // Iniciar captura WASAPI loopback + micrófono en Rust -> Named Pipe.
+                    audio_handle = Some(audio::AudioMixerHandle::start(
+                        audio::AudioCaptureConfig {
+                            game_audio_device: cfg.game_audio_device.clone(),
+                            mic_audio_device: cfg.mic_audio_device.clone(),
+                            game_volume: cfg.game_volume,
+                            mic_volume: cfg.mic_volume,
+                        },
+                        Arc::clone(&audio_err_slot),
+                    ));
+
                     let br = format!("{}k", cfg.bitrate_kbps);
-                    let gop = (cfg.fps * 2).to_string();
+                    let gop = cfg.fps.max(1).to_string(); // GOP 1 s para cortes limpios en keyframe
                     let fps_s = cfg.fps.to_string();
-                    let mut args: Vec<String> = vec![
-                        "-hide_banner".into(), "-loglevel".into(), "error".into(),
-                        "-f".into(), "lavfi".into(), "-i".into(), format!("ddagrab=output_idx=0:framerate={}", cfg.fps),
-                    ];
-                    // dshow solo acepta dispositivos de grabación; si se eligió Altavoces/render, usar CABLE-A Output si existe.
-                    let game_dev = if cfg.game_audio_device.contains("Altavoces") || cfg.game_audio_device.contains("Speakers") {
-                        "CABLE-A Output (VB-Audio Cable A)".to_string()
-                    } else {
-                        cfg.game_audio_device.clone()
-                    };
-                    let has_game = !game_dev.is_empty();
-                    let has_mic = !cfg.mic_audio_device.is_empty();
-                    if has_game && has_mic {
-                        args.extend([
-                            "-f".into(), "dshow".into(), "-i".into(), format!("audio={}", game_dev),
-                            "-f".into(), "dshow".into(), "-i".into(), format!("audio={}", cfg.mic_audio_device),
-                            "-filter_complex".into(), "[1:a][2:a]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[aout]".into(),
-                            "-map".into(), "0:v".into(), "-map".into(), "[aout]".into(),
-                        ]);
-                    } else if has_game {
-                        args.extend([
-                            "-f".into(), "dshow".into(), "-i".into(), format!("audio={}", game_dev),
-                        ]);
-                    } else if has_mic {
-                        args.extend([
-                            "-f".into(), "dshow".into(), "-i".into(), format!("audio={}", cfg.mic_audio_device),
-                        ]);
-                    } else {
-                        args.extend(["-f".into(), "lavfi".into(), "-i".into(), "anullsrc=r=48000:cl=stereo".into()]);
-                    }
-                    args.extend([
-                        "-r".into(), fps_s,
+                    let vf = format!("hwdownload,format=bgra,scale={}:{}", cfg.width, cfg.height);
+                    let args: Vec<String> = vec![
+                        "-hide_banner".into(), "-loglevel".into(), "warning".into(),
+                        "-f".into(), "lavfi".into(), "-i".into(), format!("ddagrab=output_idx=0:framerate={}:dup_frames=1", cfg.fps),
+                        "-f".into(), "s16le".into(), "-ar".into(), "48000".into(), "-ac".into(), "2".into(),
+                        "-i".into(), audio::AUDIO_PIPE_NAME.into(),
+                        "-map".into(), "0:v".into(), "-map".into(), "1:a".into(),
+                        "-vf".into(), vf,
+                        "-fps_mode".into(), "cfr".into(), "-r".into(), fps_s,
                         "-c:v".into(), "h264_nvenc".into(), "-preset".into(), "p1".into(), "-tune".into(), "ull".into(), "-profile:v".into(), "high".into(),
                         "-rc".into(), "cbr".into(), "-b:v".into(), br.clone(), "-maxrate".into(), br.clone(), "-bufsize".into(), br,
                         "-g".into(), gop, "-bf".into(), "0".into(),
                         "-c:a".into(), "aac".into(), "-b:a".into(), "160k".into(), "-ar".into(), "48000".into(),
                         "-f".into(), "mpegts".into(), "-flush_packets".into(), "1".into(), "pipe:1".into(),
-                    ]);
-                    if let Ok(c) = Command::new(r"D:\Dev\ffmpeg\bin\ffmpeg.exe")
+                    ];
+
+                    let log_stdio = OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(get_log_path())
+                        .map(Stdio::from)
+                        .unwrap_or_else(|_| Stdio::null());
+
+                    let ffmpeg_exe = find_ffmpeg_exe();
+                    match Command::new(&ffmpeg_exe)
                         .args(&args)
                         .stdout(Stdio::piped())
-                        .stderr(Stdio::null())
+                        .stderr(log_stdio)
                         .creation_flags(CREATE_NO_WINDOW)
                         .spawn()
                     {
-                        child = Some(c);
-                        *ring_state.actual_fps.lock().unwrap() = cfg.fps as f64;
+                        Ok(c) => {
+                            append_log(&format!("ffmpeg iniciado: {}x{} @{}fps {}kbps", cfg.width, cfg.height, cfg.fps, cfg.bitrate_kbps));
+                            child = Some(c);
+                            *ring_state.actual_fps.lock().unwrap() = cfg.fps as f64;
+                        }
+                        Err(e) => {
+                            let msg = format!("Error iniciando ffmpeg ({}): {e}", ffmpeg_exe.display());
+                            append_log(&msg);
+                            *ring_state.error.lock().unwrap() = msg;
+                            audio_handle = None;
+                            thread::sleep(Duration::from_millis(500));
+                        }
                     }
                 }
                 if let Some(ref mut c) = child {
@@ -386,11 +463,26 @@ fn main() {
                             Ok(n) if n > 0 => {
                                 let pts_ms = start.elapsed().as_millis() as u64;
                                 let max_ms = (ring_state.config.lock().unwrap().duration_s as u64) * 1000;
+                                ts_carry.extend_from_slice(&buf[..n]);
                                 let mut ring = ring_state.ring.lock().unwrap();
-                                ring.push_back(CompressedPacket {
-                                    pts_ms,
-                                    data: buf[..n].to_vec(),
-                                });
+                                while ts_carry.len() >= 188 {
+                                    if ts_carry[0] != 0x47 {
+                                        if let Some(pos) = ts_carry.iter().position(|&b| b == 0x47) {
+                                            ts_carry.drain(..pos);
+                                        } else {
+                                            ts_carry.clear();
+                                            break;
+                                        }
+                                        if ts_carry.len() < 188 {
+                                            break;
+                                        }
+                                    }
+                                    let pkt: Vec<u8> = ts_carry.drain(..188).collect();
+                                    ring.push_back(CompressedPacket {
+                                        pts_ms,
+                                        data: pkt,
+                                    });
+                                }
                                 while let Some(front) = ring.front() {
                                     if pts_ms.saturating_sub(front.pts_ms) > max_ms {
                                         ring.pop_front();
@@ -400,20 +492,12 @@ fn main() {
                                 }
                             }
                             _ => {
-                                // Si ffmpeg salió (p.ej. dispositivo dshow no válido), limpiar para reintentar con fallback.
-                                if let Some(mut old) = child.take() {
-                                    let _ = old.kill();
-                                    let _ = old.wait();
-                                }
-                                let mut cfg = ring_state.config.lock().unwrap();
-                                if !cfg.game_audio_device.is_empty() {
-                                    *ring_state.error.lock().unwrap() = format!("Audio juego '{}' no disponible en dshow; usando solo voz/video", cfg.game_audio_device);
-                                    cfg.game_audio_device.clear();
-                                } else if !cfg.mic_audio_device.is_empty() {
-                                    *ring_state.error.lock().unwrap() = format!("Mic '{}' no disponible en dshow; usando video sin audio", cfg.mic_audio_device);
-                                    cfg.mic_audio_device.clear();
-                                }
-                                thread::sleep(Duration::from_millis(50));
+                                append_log("ffmpeg stdout cerrado, reiniciando captura");
+                                let _ = c.kill();
+                                let _ = c.wait();
+                                child = None;
+                                audio_handle = None;
+                                thread::sleep(Duration::from_millis(100));
                             }
                         }
                     }
@@ -423,6 +507,7 @@ fn main() {
                     let _ = c.kill();
                     let _ = c.wait();
                 }
+                audio_handle = None;
                 thread::sleep(Duration::from_millis(50));
             }
         }
@@ -430,6 +515,7 @@ fn main() {
             let _ = c.kill();
             let _ = c.wait();
         }
+        drop(audio_handle);
     });
 
     // Hilo de atajo global (Alt+F10) sin ventana.
