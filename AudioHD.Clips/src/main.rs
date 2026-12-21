@@ -414,13 +414,14 @@ fn main() {
                     let vf = format!("hwdownload,format=bgra,scale={}:{}", cfg.width, cfg.height);
                     let args: Vec<String> = vec![
                         "-hide_banner".into(), "-loglevel".into(), "warning".into(),
+                        "-stats".into(), "-stats_period".into(), "5".into(),
                         "-f".into(), "lavfi".into(), "-i".into(), format!("ddagrab=output_idx=0:framerate={}:dup_frames=1", cfg.fps),
                         "-f".into(), "s16le".into(), "-ar".into(), "48000".into(), "-ac".into(), "2".into(),
                         "-i".into(), audio::AUDIO_PIPE_NAME.into(),
                         "-map".into(), "0:v".into(), "-map".into(), "1:a".into(),
                         "-vf".into(), vf,
                         "-fps_mode".into(), "cfr".into(), "-r".into(), fps_s,
-                        "-c:v".into(), "h264_nvenc".into(), "-preset".into(), "p1".into(), "-tune".into(), "ull".into(), "-profile:v".into(), "high".into(),
+                        "-c:v".into(), "h264_nvenc".into(), "-preset".into(), "p5".into(), "-tune".into(), "hq".into(), "-spatial-aq".into(), "1".into(), "-profile:v".into(), "high".into(),
                         "-rc".into(), "cbr".into(), "-b:v".into(), br.clone(), "-maxrate".into(), br.clone(), "-bufsize".into(), br,
                         "-g".into(), gop, "-bf".into(), "0".into(),
                         "-c:a".into(), "aac".into(), "-b:a".into(), "160k".into(), "-ar".into(), "48000".into(),

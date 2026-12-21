@@ -1,9 +1,11 @@
 use std::collections::VecDeque;
-use std::ffi::c_void;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use wasapi::{
     initialize_mta, DeviceCollection, Direction, SampleType, ShareMode, WaveFormat,
@@ -211,45 +213,55 @@ fn run_wasapi_capture(
     let mut byte_buf: Vec<u8> = Vec::with_capacity(SAMPLE_RATE * CHANNELS * 4 / 10);
 
     while !stop.load(Ordering::Relaxed) {
-        match capture_client.get_next_nbr_frames() {
-            Ok(Some(frames)) if frames > 0 => {
-                byte_buf.clear();
-                match capture_client.read_from_device_to_deque(&mut VecDeque::new()) {
-                    _ => {}
-                }
-                let bytes_needed = frames as usize * CHANNELS * 4;
-                byte_buf.resize(bytes_needed, 0);
-                match capture_client.read_from_device(&mut byte_buf) {
-                    Ok((_read_frames, _flags)) => {
-                        if let Ok(mut q) = ring.lock() {
-                            for chunk in byte_buf.chunks_exact(4) {
-                                let s = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
-                                q.push_back(s);
-                            }
-                            while q.len() > max_ring_samples {
-                                q.pop_front();
+        let mut got_any = false;
+        loop {
+            match capture_client.get_next_nbr_frames() {
+                Ok(Some(frames)) if frames > 0 => {
+                    got_any = true;
+                    let bytes_needed = frames as usize * CHANNELS * 4;
+                    byte_buf.resize(bytes_needed, 0);
+                    match capture_client.read_from_device(&mut byte_buf) {
+                        Ok((read_frames, flags)) => {
+                            let sample_count = (read_frames as usize) * CHANNELS;
+                            if let Ok(mut q) = ring.lock() {
+                                if flags.silent {
+                                    for _ in 0..sample_count {
+                                        q.push_back(0.0);
+                                    }
+                                } else {
+                                    for chunk in byte_buf[..sample_count * 4].chunks_exact(4) {
+                                        let s = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+                                        q.push_back(s);
+                                    }
+                                }
+                                while q.len() > max_ring_samples {
+                                    q.pop_front();
+                                }
                             }
                         }
-                    }
-                    Err(e) => {
-                        set_audio_error(
-                            &error_slot,
-                            format!("Dispositivo desconectado o error de lectura ({}): {e}", device_name),
-                        );
-                        break;
+                        Err(e) => {
+                            set_audio_error(
+                                &error_slot,
+                                format!("Dispositivo desconectado o error de lectura ({}): {e}", device_name),
+                            );
+                            let _ = audio_client.stop_stream();
+                            return;
+                        }
                     }
                 }
+                Ok(_) => break,
+                Err(e) => {
+                    set_audio_error(
+                        &error_slot,
+                        format!("Error WASAPI en ({}): {e}", device_name),
+                    );
+                    let _ = audio_client.stop_stream();
+                    return;
+                }
             }
-            Ok(_) => {
-                thread::sleep(Duration::from_millis(4));
-            }
-            Err(e) => {
-                set_audio_error(
-                    &error_slot,
-                    format!("Error WASAPI en ({}): {e}", device_name),
-                );
-                break;
-            }
+        }
+        if !got_any {
+            thread::sleep(Duration::from_millis(3));
         }
     }
 
@@ -296,41 +308,41 @@ fn run_pipe_mixer(
         }
     }
 
-    let block_samples = BLOCK_FRAMES * CHANNELS;
-    let mut pcm_bytes = vec![0u8; block_samples * 2];
+    let start = Instant::now();
+    let mut last_log = Instant::now();
+    let mut sent_frames: u64 = 0;
+    let mut game_buf: Vec<f32> = Vec::with_capacity(SAMPLE_RATE * CHANNELS / 10);
+    let mut mic_buf: Vec<f32> = Vec::with_capacity(SAMPLE_RATE * CHANNELS / 10);
+    let mut pcm_bytes: Vec<u8> = Vec::with_capacity(BLOCK_FRAMES * CHANNELS * 2 * 4);
 
     while !stop.load(Ordering::Relaxed) {
-        let mut game_avail = 0usize;
-        if let Ok(q) = game_ring.lock() {
-            game_avail = q.len();
-        }
-        let mut mic_avail = 0usize;
-        if let Ok(q) = mic_ring.lock() {
-            mic_avail = q.len();
+        let elapsed = start.elapsed().as_secs_f64();
+        let expected_frames = (elapsed * SAMPLE_RATE as f64) as u64;
+        if expected_frames <= sent_frames {
+            thread::sleep(Duration::from_millis(2));
+            continue;
         }
 
-        // Pull 10 ms block (or silence if not yet filled)
-        for i in 0..block_samples {
-            let g = if game_avail > 0 {
-                game_ring
-                    .lock()
-                    .ok()
-                    .and_then(|mut q| q.pop_front())
-                    .unwrap_or(0.0)
-            } else {
-                0.0
-            };
-            let m = if mic_avail > 0 {
-                mic_ring
-                    .lock()
-                    .ok()
-                    .and_then(|mut q| q.pop_front())
-                    .unwrap_or(0.0)
-            } else {
-                0.0
-            };
+        let delta_frames = (expected_frames - sent_frames).min(SAMPLE_RATE as u64 / 10) as usize;
+        let needed_samples = delta_frames * CHANNELS;
 
-            let mixed = (g * game_vol + m * mic_vol).clamp(-1.0, 1.0);
+        game_buf.clear();
+        if let Ok(mut q) = game_ring.lock() {
+            let take = q.len().min(needed_samples);
+            game_buf.extend(q.drain(..take));
+        }
+        game_buf.resize(needed_samples, 0.0);
+
+        mic_buf.clear();
+        if let Ok(mut q) = mic_ring.lock() {
+            let take = q.len().min(needed_samples);
+            mic_buf.extend(q.drain(..take));
+        }
+        mic_buf.resize(needed_samples, 0.0);
+
+        pcm_bytes.resize(needed_samples * 2, 0);
+        for i in 0..needed_samples {
+            let mixed = (game_buf[i] * game_vol + mic_buf[i] * mic_vol).clamp(-1.0, 1.0);
             let s16 = (mixed * 32767.0) as i16;
             let b = s16.to_le_bytes();
             pcm_bytes[i * 2] = b[0];
@@ -349,8 +361,18 @@ fn run_pipe_mixer(
         if ok.is_err() {
             break;
         }
+        sent_frames += delta_frames as u64;
 
-        thread::sleep(Duration::from_millis(10));
+        if last_log.elapsed() >= Duration::from_secs(5) {
+            let drift_ms = ((sent_frames as f64 - (start.elapsed().as_secs_f64() * SAMPLE_RATE as f64)) / SAMPLE_RATE as f64) * 1000.0;
+            let log_dir = std::env::var("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(".")).join("AudioHD");
+            let _ = fs::create_dir_all(&log_dir);
+            if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(log_dir.join("clips.log")) {
+                let ts = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+                let _ = writeln!(f, "[{ts}] audio_mixer: sent_frames={sent_frames} expected_frames={expected_frames} drift_ms={drift_ms:.2}");
+            }
+            last_log = Instant::now();
+        }
     }
 
     unsafe {
