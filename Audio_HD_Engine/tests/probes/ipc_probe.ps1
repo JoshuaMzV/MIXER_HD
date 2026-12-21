@@ -1,10 +1,21 @@
-# Sonda de F4: protocolo, robustez y desconexión abrupta contra el motor en marcha.
+﻿# Sonda de F4: protocolo, robustez y desconexión abrupta contra el motor en marcha.
 $ErrorActionPreference = 'Stop'
-$exe = "E:\Proyectos\Audio_HD\Audio_HD_Engine\build-f3\AudioHD.Engine.exe"
 $dir = Split-Path $MyInvocation.MyCommand.Path
+$repoRoot = [System.IO.Path]::GetFullPath((Join-Path $dir '..\..\..'))
+$exe = Join-Path $repoRoot 'dist_standalone\AudioHD.Engine.exe'
 $log = Join-Path $dir "engine.txt"
-$p = Start-Process $exe -ArgumentList '--game','--input','"CABLE-A Output"','--output','HyperX','--game-only','--seconds','45' -RedirectStandardOutput $log -PassThru -WindowStyle Hidden
-Start-Sleep -Seconds 3
+$startedByProbe = $false
+$p = Get-Process -Name 'AudioHD.Engine' -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($p) {
+    "Motor ya activo (PID=$($p.Id)); conectando sin lanzar otro."
+} else {
+    if (-not (Test-Path $exe)) {
+        throw "No hay motor activo y no se encontró $exe"
+    }
+    $p = Start-Process $exe -ArgumentList '--game','--input','"CABLE-A Output"','--output','HyperX','--game-only','--seconds','45' -RedirectStandardOutput $log -PassThru -WindowStyle Hidden
+    $startedByProbe = $true
+    Start-Sleep -Seconds 3
+}
 
 function Send-Line($pipe, $text) {
     $w = New-Object System.IO.StreamWriter($pipe); $w.AutoFlush = $true; $w.NewLine = "`n"
@@ -48,6 +59,10 @@ Start-Sleep -Seconds 2; Stop-Process -Id $killer.Id -Force; Start-Sleep -Seconds
 $c3 = Connect
 "tras matar cliente -> " + (Send-Line $c3 '{"version":1,"cmd":"get_state"}')
 $c3.Dispose()
-$p.WaitForExit()
-"exit=" + $p.ExitCode
-Get-Content $log | Select-String 'RESULT|UNDERRUN'
+if ($startedByProbe) {
+    $p.WaitForExit()
+    "exit=" + $p.ExitCode
+    Get-Content $log | Select-String 'RESULT|UNDERRUN'
+} else {
+    "Sonda completada contra motor existente (PID=$($p.Id)); no se detuvo el motor."
+}

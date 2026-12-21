@@ -149,6 +149,11 @@ namespace Audio_HD
             _deviceService = new DeviceService(_engineService);
             _presetService = new PresetService(_engineService);
             ViewModel = new MainViewModel(_engineService, _deviceService, _presetService, _settingsService);
+            ViewModel.Shell.ClipsActionRequested += (_, action) => _ = HandleClipsActionAsync(action);
+            StartClipsProcessIfNeeded();
+            StartClipsMonitorTimer();
+            RefreshSavedClipsList();
+            _ = RefreshClipsAudioDevicesAsync();
             _engineService.StateUpdated += (_, s) =>
             {
                 lock (_cachedStateLock)
@@ -166,6 +171,10 @@ namespace Audio_HD
                         s.MicRoute.EngineP95Ms, s.MicRoute.ReservePercentile, s.MicRoute.ReserveMs,
                         s.MicRoute.DeviceState, s.MicRoute.LastError);
                     _cachedEngineState = (true, s.GameBypass, s.Preset, gInfo, mInfo, s.GameFootsteps);
+                }
+                if (s.Connected && CmbClipsGameAudio != null && CmbClipsGameAudio.ItemsSource == null)
+                {
+                    Dispatcher.BeginInvoke(() => _ = RefreshClipsAudioDevicesAsync());
                 }
             };
             InitializeComponent();
@@ -187,7 +196,17 @@ namespace Audio_HD
                 if (!Directory.Exists(profilesDir))
                 {
                     profilesDir = System.IO.Path.Combine(baseDir, "..", "..", "..", "Profiles");
-                    if (!Directory.Exists(profilesDir)) profilesDir = @"E:\Proyectos\Audio_HD\profiles";
+                    if (!Directory.Exists(profilesDir))
+                    {
+                        profilesDir = System.IO.Path.Combine(baseDir, "..", "profiles");
+                    }
+                    if (!Directory.Exists(profilesDir))
+                    {
+                        profilesDir = System.IO.Path.Combine(
+                            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                            "Audio_HD",
+                            "profiles");
+                    }
                 }
 
                 _profileManager = new ProfileManager(profilesDir);
@@ -924,6 +943,11 @@ namespace Audio_HD
 
         private void OnOpenRoutesFromSettingsClick(object sender, RoutedEventArgs e) => SwitchTab("06_RUTAS");
 
+        private void OnOpenLegacyViewClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: string tag }) SwitchTab(tag);
+        }
+
         // =========================================================================
         // 1. INICIALIZACIÓN DE ESTADOS & DISPOSITIVOS
         // =========================================================================
@@ -1341,7 +1365,7 @@ namespace Audio_HD
             TxtMicMonitorLevel.Text = $"−{-level} dB";
         }
 
-        private void OnMicRouteClick(object sender, RoutedEventArgs e)
+        private async void OnMicRouteClick(object sender, RoutedEventArgs e)
         {
             // MISIÓN 02A: nunca abrir una segunda captura heredada (causaba voz duplicada/robótica).
             if (_microphone is { IsRouting: true } legacyMic)
@@ -1351,13 +1375,20 @@ namespace Audio_HD
 
             bool nativeMicActive = false;
             string cableName = "CABLE Output (VB-Audio Virtual Cable)";
-            if (_engineClient is { IsConnected: true } client &&
-                client.TryGetState(out _, out _, out _, out var micHealth, out _))
+            if (_engineClient is { IsConnected: true } client)
             {
-                nativeMicActive = micHealth.Active;
-                if (!string.IsNullOrWhiteSpace(micHealth.Output))
+                var (ok, micActive, outputName) = await System.Threading.Tasks.Task.Run(() =>
                 {
-                    cableName = micHealth.Output.Replace("Input", "Output", StringComparison.OrdinalIgnoreCase);
+                    bool got = client.TryGetState(out _, out _, out _, out var micHealth, out _);
+                    return (got, micHealth.Active, micHealth.Output);
+                });
+                if (ok)
+                {
+                    nativeMicActive = micActive;
+                    if (!string.IsNullOrWhiteSpace(outputName))
+                    {
+                        cableName = outputName.Replace("Input", "Output", StringComparison.OrdinalIgnoreCase);
+                    }
                 }
             }
 
@@ -3285,7 +3316,232 @@ namespace Audio_HD
 
         private void OnCloseClick(object sender, RoutedEventArgs e)
         {
+            StopClipsProcess();
             this.Close();
+        }
+
+        private System.Diagnostics.Process? _clipsProcess;
+
+        private void StartClipsProcessIfNeeded()
+        {
+            try
+            {
+                if (System.Diagnostics.Process.GetProcessesByName("AudioHD.Clips").Length > 0) return;
+                string exe = System.IO.Path.Combine(AppContext.BaseDirectory, "AudioHD.Clips.exe");
+                if (!File.Exists(exe)) return;
+                _clipsProcess = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
+                });
+            }
+            catch { }
+        }
+
+        private void StopClipsProcess()
+        {
+            try
+            {
+                _ = SendClipsCommandAsync("{\"version\":1,\"cmd\":\"shutdown\"}");
+                if (_clipsProcess is { HasExited: false }) _clipsProcess.Kill();
+            }
+            catch { }
+        }
+
+        private void StartClipsMonitorTimer()
+        {
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            timer.Tick += async (_, _) =>
+            {
+                string? resp = await System.Threading.Tasks.Task.Run(() => SendClipsCommandSync("{\"version\":1,\"cmd\":\"get_state\"}"));
+                if (string.IsNullOrWhiteSpace(resp))
+                {
+                    ViewModel.Shell.UpdateClipsState(false, false, 0, 0, 0, null, 0);
+                    return;
+                }
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(resp);
+                    var r = doc.RootElement;
+                    bool armed = r.TryGetProperty("armed", out var a) && a.GetBoolean();
+                    double sec = r.TryGetProperty("buffer_seconds", out var bs) ? bs.GetDouble() : 0;
+                    double fps = r.TryGetProperty("actual_fps", out var f) ? f.GetDouble() : 0;
+                    double ram = r.TryGetProperty("ram_mb", out var rm) ? rm.GetDouble() : 0;
+                    string? path = null;
+                    ulong bytes = 0;
+                    if (r.TryGetProperty("last_clip", out var lc))
+                    {
+                        if (lc.TryGetProperty("path", out var p)) path = p.GetString();
+                        if (lc.TryGetProperty("size_bytes", out var sb)) bytes = sb.GetUInt64();
+                    }
+                    ViewModel.Shell.UpdateClipsState(true, armed, sec, fps, ram, path, bytes);
+                }
+                catch { }
+            };
+            timer.Start();
+        }
+
+        private async System.Threading.Tasks.Task HandleClipsActionAsync(string action)
+        {
+            if (action == "restart")
+            {
+                try
+                {
+                    foreach (var p in System.Diagnostics.Process.GetProcessesByName("AudioHD.Clips")) p.Kill();
+                    foreach (var p in System.Diagnostics.Process.GetProcessesByName("ffmpeg")) p.Kill();
+                }
+                catch { }
+                StartClipsProcessIfNeeded();
+                return;
+            }
+            string cmd = action switch
+            {
+                "arm" => "{\"version\":1,\"cmd\":\"arm\"}",
+                "disarm" => "{\"version\":1,\"cmd\":\"disarm\"}",
+                "save_clip" => "{\"version\":1,\"cmd\":\"save_clip\"}",
+                _ => "{\"version\":1,\"cmd\":\"get_state\"}"
+            };
+            await SendClipsCommandAsync(cmd);
+            if (action == "save_clip") RefreshSavedClipsList();
+        }
+
+        private async System.Threading.Tasks.Task RefreshClipsAudioDevicesAsync()
+        {
+            var res = await _engineService.ListDevicesAsync();
+            if (!res.Ok) return;
+            Dispatcher.Invoke(() =>
+            {
+                if (CmbClipsGameAudio != null)
+                {
+                    CmbClipsGameAudio.ItemsSource = res.Render;
+                    int idx = res.Render.FindIndex(d => d.Name.Contains("HyperX", StringComparison.OrdinalIgnoreCase));
+                    CmbClipsGameAudio.SelectedIndex = idx >= 0 ? idx : (res.Render.Count > 0 ? 0 : -1);
+                }
+                if (CmbClipsMicAudio != null)
+                {
+                    CmbClipsMicAudio.ItemsSource = res.Capture;
+                    int idx = res.Capture.FindIndex(d => d.Name.Contains("CABLE Output", StringComparison.OrdinalIgnoreCase));
+                    if (idx < 0) idx = res.Capture.FindIndex(d => d.Name.Contains("JBL", StringComparison.OrdinalIgnoreCase));
+                    CmbClipsMicAudio.SelectedIndex = idx >= 0 ? idx : (res.Capture.Count > 0 ? 0 : -1);
+                }
+            });
+        }
+
+        private sealed record SavedClipCard(string FileName, string FullPath, string MetaText, string? ThumbnailPath);
+
+        private void RefreshSavedClipsList()
+        {
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "AudioHD_Clips");
+                    if (!Directory.Exists(dir)) return;
+                    string thumbDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AudioHD_Thumbs");
+                    Directory.CreateDirectory(thumbDir);
+
+                    var files = new DirectoryInfo(dir).GetFiles("*.mp4");
+                    Array.Sort(files, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                    var cards = new System.Collections.Generic.List<SavedClipCard>();
+                    string ffmpegExe = @"D:\Dev\ffmpeg\bin\ffmpeg.exe";
+
+                    foreach (var f in files)
+                    {
+                        string thumb = System.IO.Path.Combine(thumbDir, System.IO.Path.GetFileNameWithoutExtension(f.Name) + ".jpg");
+                        if (!File.Exists(thumb) && File.Exists(ffmpegExe) && f.Length > 1024)
+                        {
+                            try
+                            {
+                                using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ffmpegExe,
+                                    $"-y -hide_banner -loglevel error -ss 00:00:01 -i \"{f.FullName}\" -vframes 1 -q:v 5 -vf scale=240:-1 \"{thumb}\"")
+                                {
+                                    UseShellExecute = false,
+                                    CreateNoWindow = true,
+                                    WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
+                                });
+                                p?.WaitForExit(3000);
+                            }
+                            catch { }
+                        }
+                        string? validThumb = File.Exists(thumb) ? thumb : null;
+                        string meta = $"{f.LastWriteTime:dd/MM/yyyy HH:mm} · {f.Length / (1024.0 * 1024.0):0.0} MB";
+                        cards.Add(new SavedClipCard(f.Name, f.FullName, meta, validThumb));
+                    }
+
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (LstSavedClips != null) LstSavedClips.ItemsSource = cards;
+                    });
+                }
+                catch { }
+            });
+        }
+
+        private void OnClipCardClick(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is FrameworkElement { Tag: string path } && File.Exists(path))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            }
+        }
+
+        private void OnClipsRefreshListClick(object sender, RoutedEventArgs e) => RefreshSavedClipsList();
+
+        private void OnClipsOpenFolderClick(object sender, RoutedEventArgs e)
+        {
+            string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "AudioHD_Clips");
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start("explorer.exe", dir);
+        }
+
+        private async void OnClipsApplyAudioClick(object sender, RoutedEventArgs e)
+        {
+            string g = (CmbClipsGameAudio?.SelectedItem as EngineDeviceInfo)?.Name ?? "";
+            string m = (CmbClipsMicAudio?.SelectedItem as EngineDeviceInfo)?.Name ?? "";
+            string qTag = (CmbClipsQuality?.SelectedItem as ComboBoxItem)?.Tag as string ?? "discord_20mb";
+            int dur = int.TryParse((CmbClipsDuration?.SelectedItem as ComboBoxItem)?.Tag as string, out int d) ? d : 30;
+            var (w, h, fps, br) = qTag switch
+            {
+                "ligero" => (1280, 720, 30, 2500),
+                "alta" => (1920, 1080, 60, 8000),
+                _ => (1280, 720, 60, 4800)
+            };
+            string json = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                version = 1,
+                cmd = "set_config",
+                preset = qTag,
+                duration_s = dur,
+                width = w,
+                height = h,
+                fps,
+                bitrate_kbps = br,
+                game_audio_device = g,
+                mic_audio_device = m
+            });
+            await SendClipsCommandAsync(json);
+        }
+
+        private static System.Threading.Tasks.Task<string?> SendClipsCommandAsync(string json) =>
+            System.Threading.Tasks.Task.Run(() => SendClipsCommandSync(json));
+
+        private static string? SendClipsCommandSync(string json)
+        {
+            try
+            {
+                using var pipe = new System.IO.Pipes.NamedPipeClientStream(".", "audiohd_clips", System.IO.Pipes.PipeDirection.InOut);
+                pipe.Connect(400);
+                var utf8 = new System.Text.UTF8Encoding(false);
+                using var w = new StreamWriter(pipe, utf8, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+                using var r = new StreamReader(pipe, utf8, leaveOpen: true);
+                w.WriteLine(json);
+                return r.ReadLine();
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }

@@ -434,3 +434,496 @@ TEST_CASE("R5: compresión hacia arriba solo en medios y sobre el piso de ruido"
         CHECK(difference <= 6);
     }
 }
+
+namespace {
+double measureToneDb(Chain& chain, double freqHz, double rate = 48000, double amp = 0.05) {
+    const std::size_t warmup = static_cast<std::size_t>(rate * 0.25);
+    const std::size_t measure = static_cast<std::size_t>(rate * 0.25);
+    double outPower = 0.0;
+    double inPower = 0.0;
+    for (std::size_t i = 0; i < warmup + measure; ++i) {
+        const float x = static_cast<float>(amp * std::sin(2.0 * std::numbers::pi * freqHz * i / rate));
+        float y = 0.0f;
+        chain.process(&x, &y, 1);
+        if (i >= warmup) {
+            inPower += static_cast<double>(x) * x;
+            outPower += static_cast<double>(y) * y;
+        }
+    }
+    return changeDb(outPower, inPower);
+}
+} // namespace
+
+TEST_CASE("M1.1: respuesta en frecuencia de bass y clarity") {
+    constexpr double rate = 48000.0;
+    ChainSettings flat;
+    flat.kind = ChainKind::game;
+    flat.limiter = false;
+    flat.bass = 0.0f;
+    flat.clarity = 0.0f;
+
+    // Ambos en 0: +-0.1 dB en 20 Hz - 20 kHz
+    for (double hz : {20.0, 60.0, 400.0, 1000.0, 4000.0, 10000.0, 20000.0}) {
+        Chain c(rate, 1, flat);
+        const double db = measureToneDb(c, hz, rate);
+        CHECK(std::abs(db) <= 0.1);
+        MESSAGE("M1.1 flat @ ", hz, " Hz = ", db, " dB");
+    }
+
+    // bass = 100: -12 dB +-1 a 30 Hz, -4.5 dB +-0.5 a 400 Hz
+    {
+        ChainSettings s = flat;
+        s.bass = 100.0f;
+        Chain c30(rate, 1, s);
+        const double db30 = measureToneDb(c30, 30.0, rate);
+        Chain c400(rate, 1, s);
+        const double db400 = measureToneDb(c400, 400.0, rate);
+        MESSAGE("M1.1 bass=100 @ 30 Hz = ", db30, " dB; @ 400 Hz = ", db400, " dB");
+        CHECK(db30 >= -13.0);
+        CHECK(db30 <= -11.0);
+        CHECK(db400 >= -5.0);
+        CHECK(db400 <= -4.0);
+    }
+
+    // clarity = 100: +2.5 dB +-0.5 a 1 kHz, +4.5 dB +-0.5 a 4 kHz
+    {
+        ChainSettings s = flat;
+        s.clarity = 100.0f;
+        Chain c1k(rate, 1, s);
+        const double db1k = measureToneDb(c1k, 1000.0, rate);
+        Chain c4k(rate, 1, s);
+        const double db4k = measureToneDb(c4k, 4000.0, rate);
+        MESSAGE("M1.1 clarity=100 @ 1 kHz = ", db1k, " dB; @ 4 kHz = ", db4k, " dB");
+        CHECK(db1k >= 2.0);
+        CHECK(db1k <= 3.0);
+        CHECK(db4k >= 4.0);
+        CHECK(db4k <= 5.0);
+    }
+}
+
+TEST_CASE("M1.1: cero asignaciones, sin clics y sin saturación") {
+    constexpr double rate = 48000.0;
+    ChainSettings s;
+    s.kind = ChainKind::game;
+    s.limiter = true;
+    s.bass = 0.0f;
+    s.clarity = 0.0f;
+    Chain chain(rate, 1, s);
+
+    // 2. Cero asignaciones moviendo bass y clarity
+    std::array<float, 128> in{}, out{};
+    for (std::size_t i = 0; i < in.size(); ++i) in[i] = sine(i, 1000, 0.2f);
+    beginAllocationCount();
+    for (int block = 0; block < 40; ++block) {
+        chain.setBass(block % 2 == 0 ? 100.0f : 0.0f);
+        chain.setClarity(block % 2 == 0 ? 0.0f : 100.0f);
+        chain.process(in.data(), out.data(), in.size());
+    }
+    const unsigned allocs = endAllocationCount();
+    MESSAGE("M1.1 allocs = ", allocs);
+    CHECK(allocs == 0);
+
+    // 3. Sin clics: 0 -> 100 y 100 -> 0 de golpe en seno de 1 kHz
+    Chain steady(rate, 1, s);
+    Chain jumped(rate, 1, s);
+    float prevSteady = 0.0f, prevJumped = 0.0f;
+    float maxDiffSteady = 0.0f, maxDiffUp = 0.0f, maxDiffDown = 0.0f;
+    for (unsigned i = 0; i < 18000; ++i) {
+        const float x = sine(i, 1000, 0.2f);
+        if (i == 6000) {
+            jumped.setBass(100.0f);
+            jumped.setClarity(100.0f);
+        }
+        if (i == 12000) {
+            jumped.setBass(0.0f);
+            jumped.setClarity(0.0f);
+        }
+        float ys = 0.0f, yj = 0.0f;
+        steady.process(&x, &ys, 1);
+        jumped.process(&x, &yj, 1);
+        if (i >= 4000) {
+            maxDiffSteady = std::max(maxDiffSteady, std::abs(ys - prevSteady));
+            if (i < 12000) maxDiffUp = std::max(maxDiffUp, std::abs(yj - prevJumped));
+            else maxDiffDown = std::max(maxDiffDown, std::abs(yj - prevJumped));
+        }
+        prevSteady = ys;
+        prevJumped = yj;
+    }
+    const double diffUpDb = gainToDb(maxDiffUp / std::max(maxDiffSteady, 1e-6f));
+    const double diffDownDb = gainToDb(maxDiffDown / std::max(maxDiffSteady, 1e-6f));
+    MESSAGE("M1.1a click check: steady=", maxDiffSteady, " up=", maxDiffUp, " (", diffUpDb, " dB) down=", maxDiffDown, " (", diffDownDb, " dB)");
+    CHECK(diffUpDb <= 3.0);
+    CHECK(diffDownDb <= 3.0);
+
+    // 4. Sin saturación: ruido rosa aproximado a -6 dBFS con bass=0 y clarity=100
+    ChainSettings cs = s;
+    cs.bass = 0.0f;
+    cs.clarity = 100.0f;
+    Chain pinkChain(rate, 1, cs);
+    unsigned rng = 0x12345678u;
+    float b0 = 0, b1 = 0, b2 = 0;
+    float maxPeak = 0.0f;
+    const float pinkScale = dbToGain(-6.0f);
+    for (unsigned i = 0; i < 48000; ++i) {
+        rng = rng * 1664525u + 1013904223u;
+        const float white = (static_cast<float>(rng >> 8) / 8388608.0f) - 1.0f;
+        b0 = 0.99765f * b0 + white * 0.0990460f;
+        b1 = 0.96300f * b1 + white * 0.2965164f;
+        b2 = 0.57000f * b2 + white * 1.0526913f;
+        const float pink = std::clamp((b0 + b1 + b2 + white * 0.1848f) * 0.15f, -1.0f, 1.0f) * pinkScale;
+        float y = 0.0f;
+        pinkChain.process(&pink, &y, 1);
+        maxPeak = std::max(maxPeak, std::abs(y));
+    }
+    MESSAGE("M1.1 pink noise maxPeak = ", maxPeak, " (", gainToDb(maxPeak), " dBFS)");
+    CHECK(maxPeak <= 1.0f);
+}
+
+TEST_CASE("M1.1a: linealidad en dB (25/50/75) y barrido 1/12 de octava") {
+    constexpr double rate = 48000.0;
+    ChainSettings flat;
+    flat.kind = ChainKind::game;
+    flat.limiter = false;
+
+    for (float pct : {25.0f, 50.0f, 75.0f}) {
+        const double k = pct / 100.0;
+        // bass
+        ChainSettings bs = flat;
+        bs.bass = pct;
+        Chain b30(rate, 1, bs);
+        Chain b400(rate, 1, bs);
+        const double db30 = measureToneDb(b30, 30.0, rate);
+        const double db400 = measureToneDb(b400, 400.0, rate);
+        const double exp30 = -12.0 * k;
+        const double exp400 = -4.5 * k;
+        MESSAGE("M1.1a bass=", pct, " @ 30 Hz = ", db30, " dB (esp ~", exp30, "); @ 400 Hz = ", db400, " dB (esp ", exp400, ")");
+        CHECK(std::abs(db30 - exp30) <= 1.0);
+        CHECK(std::abs(db400 - exp400) <= 0.3);
+
+        // clarity
+        ChainSettings cs = flat;
+        cs.clarity = pct;
+        Chain c1k(rate, 1, cs);
+        Chain c4k(rate, 1, cs);
+        const double db1k = measureToneDb(c1k, 1000.0, rate);
+        const double db4k = measureToneDb(c4k, 4000.0, rate);
+        const double exp1k = 2.5 * k;
+        const double exp4k = 4.5 * k;
+        MESSAGE("M1.1a clarity=", pct, " @ 1 kHz = ", db1k, " dB (esp ", exp1k, "); @ 4 kHz = ", db4k, " dB (esp ", exp4k, ")");
+        CHECK(std::abs(db1k - exp1k) <= 0.3);
+        CHECK(std::abs(db4k - exp4k) <= 0.3);
+    }
+
+    // Barrido 1/12 octava 20 Hz - 20 kHz para bass=50 y clarity=50
+    double worstBassOvershoot = 0.0;
+    double worstClarityOvershoot = 0.0;
+    for (int step = 0; ; ++step) {
+        const double hz = 20.0 * std::pow(2.0, step / 12.0);
+        if (hz > 20000.0) break;
+
+        ChainSettings b100 = flat; b100.bass = 100.0f;
+        ChainSettings b50 = flat; b50.bass = 50.0f;
+        Chain cb100(rate, 1, b100), cb50(rate, 1, b50);
+        const double rB100 = measureToneDb(cb100, hz, rate);
+        const double rB50 = measureToneDb(cb50, hz, rate);
+        const double loB = std::min(0.0, rB100) - 0.3;
+        const double hiB = std::max(0.0, rB100) + 0.3;
+        if (rB50 < loB) worstBassOvershoot = std::max(worstBassOvershoot, loB - rB50);
+        if (rB50 > hiB) worstBassOvershoot = std::max(worstBassOvershoot, rB50 - hiB);
+
+        ChainSettings c100 = flat; c100.clarity = 100.0f;
+        ChainSettings c50 = flat; c50.clarity = 50.0f;
+        Chain cc100(rate, 1, c100), cc50(rate, 1, c50);
+        const double rC100 = measureToneDb(cc100, hz, rate);
+        const double rC50 = measureToneDb(cc50, hz, rate);
+        const double loC = std::min(0.0, rC100) - 0.3;
+        const double hiC = std::max(0.0, rC100) + 0.3;
+        if (rC50 < loC) worstClarityOvershoot = std::max(worstClarityOvershoot, loC - rC50);
+        if (rC50 > hiC) worstClarityOvershoot = std::max(worstClarityOvershoot, rC50 - hiC);
+    }
+    MESSAGE("M1.1a sweep overshoot >0.3 dB: bass=", worstBassOvershoot, " dB; clarity=", worstClarityOvershoot, " dB");
+    CHECK(worstBassOvershoot == 0.0);
+    CHECK(worstClarityOvershoot == 0.0);
+}
+
+TEST_CASE("M1.2: gunshots (1-5, 10) y jumpscare (6-9, 11)") {
+    constexpr double rate = 48000.0;
+    ChainSettings base;
+    base.kind = ChainKind::game;
+    base.limiter = false;
+    base.footsteps = 0.0f;
+    base.bass = 0.0f;
+    base.clarity = 0.0f;
+    base.gunshots = 0.0f;
+    base.jumpscare = 0.0f;
+
+    // 1. Inactivo: salida bit a bit igual con gunshots=0, jumpscare=0 vs chain por defecto
+    {
+        Chain a(rate, 2, base), b(rate, 2, base);
+        std::array<float, 256> in{}, outA{}, outB{};
+        for (std::size_t i = 0; i < 128; ++i) {
+            in[2 * i] = sine(i, 6000, 0.3f);
+            in[2 * i + 1] = sine(i, 1000, 0.3f);
+        }
+        a.process(in.data(), outA.data(), 128);
+        b.setGunshots(0.0f);
+        b.setJumpscare(0.0f);
+        b.process(in.data(), outB.data(), 128);
+        bool identical = std::memcmp(outA.data(), outB.data(), sizeof(outA)) == 0;
+        MESSAGE("M1.2 (1) inactive bit-exact = ", identical);
+        CHECK(identical);
+    }
+
+    // 2. Bajo umbral: 6 kHz a -40 dBFS con gunshots=100 -> cambio <= 0.1 dB
+    {
+        ChainSettings gs = base; gs.gunshots = 100.0f;
+        Chain c(rate, 1, gs);
+        const double db = measureToneDb(c, 6000.0, rate, dbToGain(-40.0f));
+        MESSAGE("M1.2 (2) gunshots=100 @ 6 kHz -40 dBFS = ", db, " dB");
+        CHECK(std::abs(db) <= 0.1);
+    }
+
+    // 3. Disparo: rafaga 6 kHz a -6 dBFS con gunshots=100 (-6 dB +-1) y gunshots=50 (-3 dB +-1)
+    {
+        ChainSettings g100 = base; g100.gunshots = 100.0f;
+        ChainSettings g50 = base; g50.gunshots = 50.0f;
+        Chain c100(rate, 1, g100), c50(rate, 1, g50);
+        const double db100 = measureToneDb(c100, 6000.0, rate, dbToGain(-6.0f));
+        const double db50 = measureToneDb(c50, 6000.0, rate, dbToGain(-6.0f));
+        MESSAGE("M1.2 (3) gunshots=100 @ 6 kHz -6 dBFS = ", db100, " dB; gunshots=50 = ", db50, " dB");
+        CHECK(db100 >= -7.0);
+        CHECK(db100 <= -5.0);
+        CHECK(db50 >= -4.0);
+        CHECK(db50 <= -2.0);
+    }
+
+    // 4. Selectividad: 2.5 kHz a -6 dBFS con gunshots=100 -> <= 0.5 dB
+    {
+        ChainSettings gs = base; gs.gunshots = 100.0f;
+        Chain c(rate, 1, gs);
+        const double db = measureToneDb(c, 2500.0, rate, dbToGain(-6.0f));
+        MESSAGE("M1.2 (4) selectivity 2.5 kHz -6 dBFS = ", db, " dB");
+        CHECK(std::abs(db) <= 0.5);
+    }
+
+    // 5. Liberacion sin llegar al tope: -18 dBFS (esp 4.5 dB +-1), pendiente 0.072 dB/ms +-20% (tau=90 ms)
+    //    y registro de -6 dBFS sin criterio
+    {
+        auto runRelease = [&](float burstDb, bool checkSlope) {
+            ChainSettings gs = base; gs.gunshots = 100.0f;
+            Chain c(rate, 1, gs);
+            const float hiAmp = dbToGain(burstDb);
+            const float loAmp = dbToGain(-40.0f);
+            for (unsigned i = 0; i < 4800; ++i) {
+                const float x = sine(i, 6000, hiAmp);
+                float y = 0.0f;
+                c.process(&x, &y, 1);
+            }
+            double peakRedDb = 0.0;
+            std::vector<double> redHistory;
+            unsigned fullMs = 0;
+            for (unsigned ms = 0; ms < 350; ++ms) {
+                double inP = 0, outP = 0;
+                for (unsigned i = 0; i < 48; ++i) {
+                    const float x = sine(ms * 48 + i, 6000, loAmp);
+                    float y = 0.0f;
+                    c.process(&x, &y, 1);
+                    inP += x * x;
+                    outP += y * y;
+                }
+                const double redDb = -changeDb(outP, inP);
+                redHistory.push_back(redDb);
+                if (ms < 5 && redDb > peakRedDb) peakRedDb = redDb;
+                if (redDb > 0.5) fullMs = ms + 1;
+            }
+            // Pendiente lineal en tramo entre 10 ms y 40 ms
+            double slopeDbMs = 0.0;
+            if (redHistory.size() > 40) {
+                slopeDbMs = (redHistory[10] - redHistory[40]) / 30.0;
+            }
+            MESSAGE("M1.2 (5) gunshots burst=", burstDb, " dBFS: peakRed=", peakRedDb,
+                    " dB, slope=", slopeDbMs, " dB/ms, full(<0.5dB)=", fullMs, " ms");
+            if (checkSlope) {
+                CHECK(peakRedDb >= 3.5);
+                CHECK(peakRedDb <= 5.5);
+                CHECK(slopeDbMs >= 0.0576);
+                CHECK(slopeDbMs <= 0.0864);
+            }
+        };
+        runRelease(-18.0f, true);
+        runRelease(-6.0f, false);
+    }
+
+    // 6. Sustos sin llegar al tope: escalon a -9 dBFS (esp 6.75 dB +-1), hold 20 ms +-3 ms,
+    //    pendiente 0.054 dB/ms +-20% (tau=120 ms). Registro de -3 dBFS sin criterio.
+    {
+        auto runJumpscare = [&](float stepDb, bool checkLimits) {
+            ChainSettings js = base; js.jumpscare = 100.0f;
+            Chain c(rate, 1, js);
+            const float lo = dbToGain(-40.0f), hi = dbToGain(stepDb), rec = dbToGain(-35.0f);
+            for (unsigned i = 0; i < 2400; ++i) {
+                const float x = sine(i, 1000, lo);
+                float y = 0.0f; c.process(&x, &y, 1);
+            }
+            float outPower = 0.0f, inPower = 0.0f;
+            unsigned attackFrames = 0;
+            for (unsigned i = 0; i < 4800; ++i) {
+                const float x = sine(i, 1000, hi);
+                float y = 0.0f; c.process(&x, &y, 1);
+                if (attackFrames == 0 && std::abs(x) > hi * 0.8f && std::abs(y) < std::abs(x) * 0.7f) attackFrames = i;
+                if (i >= 2400) { inPower += x * x; outPower += y * y; }
+            }
+            const double steadyGrDb = changeDb(outPower, inPower);
+            const double initRedDb = -steadyGrDb;
+            unsigned holdMs = 0, totalRecMs = 0;
+            std::vector<double> redHistory;
+            for (unsigned ms = 0; ms < 350; ++ms) {
+                double inP = 0, outP = 0;
+                for (unsigned i = 0; i < 48; ++i) {
+                    const float x = sine(ms * 48 + i, 1000, rec);
+                    float y = 0.0f; c.process(&x, &y, 1);
+                    inP += x * x; outP += y * y;
+                }
+                const double redDb = -changeDb(outP, inP);
+                redHistory.push_back(redDb);
+                if (holdMs == 0 && ms > 2 && redDb < initRedDb - 0.15) holdMs = ms;
+                if (redDb > 0.5) totalRecMs = ms + 1;
+            }
+            double slopeDbMs = 0.0;
+            if (holdMs > 0 && holdMs + 40 < redHistory.size()) {
+                slopeDbMs = (redHistory[holdMs + 5] - redHistory[holdMs + 35]) / 30.0;
+            }
+            const double attackMs = attackFrames * 1000.0 / rate;
+            MESSAGE("M1.2 (6) jumpscare step=", stepDb, " dBFS: attack=", attackMs, " ms, steadyGR=", steadyGrDb,
+                    " dB, hold=", holdMs, " ms, slope=", slopeDbMs, " dB/ms, totalRec(<0.5dB)=", totalRecMs, " ms");
+            if (checkLimits) {
+                CHECK(initRedDb >= 5.75);
+                CHECK(initRedDb <= 7.75);
+                CHECK(holdMs >= 17);
+                CHECK(holdMs <= 23);
+                CHECK(slopeDbMs >= 0.0432);
+                CHECK(slopeDbMs <= 0.0648);
+            }
+        };
+        runJumpscare(-9.0f, true);
+        runJumpscare(-3.0f, false);
+    }
+
+    // 7. Pasos protegidos: -30 dBFS con jumpscare=100 -> cambio <= 0.2 dB
+    {
+        ChainSettings js = base; js.jumpscare = 100.0f;
+        Chain c(rate, 1, js);
+        const double db = measureToneDb(c, 2500.0, rate, dbToGain(-30.0f));
+        MESSAGE("M1.2 (7) steps -30 dBFS jumpscare=100 = ", db, " dB");
+        CHECK(std::abs(db) <= 0.2);
+    }
+
+    // 8. Latencia: retardo de un impulso igual con y sin M1.2
+    {
+        ChainSettings sOn = base; sOn.limiter = true; sOn.gunshots = 100.0f; sOn.jumpscare = 100.0f;
+        ChainSettings sOff = base; sOff.limiter = true;
+        Chain cOn(rate, 1, sOn), cOff(rate, 1, sOff);
+        unsigned peakOn = 0, peakOff = 0;
+        float maxOn = 0, maxOff = 0;
+        for (unsigned i = 0; i < 512; ++i) {
+            const float x = (i == 0) ? 0.5f : 0.0f;
+            float yOn = 0, yOff = 0;
+            cOn.process(&x, &yOn, 1);
+            cOff.process(&x, &yOff, 1);
+            if (std::abs(yOn) > maxOn) { maxOn = std::abs(yOn); peakOn = i; }
+            if (std::abs(yOff) > maxOff) { maxOff = std::abs(yOff); peakOff = i; }
+        }
+        MESSAGE("M1.2 (8) impulse delay: off=", peakOff, " on=", peakOn);
+        CHECK(peakOn == peakOff);
+    }
+
+    // 9. Asignaciones en 0 y sin clics (0 -> 100 -> 0)
+    {
+        Chain c(rate, 2, base);
+        std::array<float, 256> in{}, out{};
+        for (std::size_t i = 0; i < 128; ++i) { in[2 * i] = sine(i, 1000, 0.2f); in[2 * i + 1] = in[2 * i]; }
+        beginAllocationCount();
+        for (int b = 0; b < 40; ++b) {
+            c.setGunshots(b % 2 == 0 ? 100.0f : 0.0f);
+            c.setJumpscare(b % 2 == 0 ? 100.0f : 0.0f);
+            c.process(in.data(), out.data(), 128);
+        }
+        const unsigned allocs = endAllocationCount();
+        MESSAGE("M1.2 (9) allocs = ", allocs);
+        CHECK(allocs == 0);
+    }
+
+    // 10. Interaccion footsteps=100 + gunshots=100
+    {
+        ChainSettings s0 = base; s0.footsteps = 100.0f; s0.gunshots = 0.0f;
+        ChainSettings s1 = base; s1.footsteps = 100.0f; s1.gunshots = 100.0f;
+        Chain c0(rate, 1, s0), c1(rate, 1, s1);
+        double p0 = 0, p1 = 0;
+        for (unsigned i = 0; i < 24000; ++i) {
+            const float x = sine(i, 2500, dbToGain(-30.0f)) + ((i >= 8000 && i < 10000) ? sine(i, 6000, dbToGain(-6.0f)) : 0.0f);
+            float y0 = 0, y1 = 0;
+            c0.process(&x, &y0, 1);
+            c1.process(&x, &y1, 1);
+            if (i >= 18000) { p0 += y0 * y0; p1 += y1 * y1; }
+        }
+        const double diffDb = changeDb(p1, p0);
+        MESSAGE("M1.2 (10) footsteps interaction diff = ", diffDb, " dB");
+        CHECK(std::abs(diffDb) <= 0.5);
+    }
+}
+
+TEST_CASE("M1.2: THD (11)") {
+    constexpr double rate = 48000.0;
+    ChainSettings base;
+    base.kind = ChainKind::game;
+    base.limiter = false;
+    base.footsteps = 0.0f;
+    base.bass = 0.0f;
+    base.clarity = 0.0f;
+    base.gunshots = 0.0f;
+    base.jumpscare = 0.0f;
+    // 11. THD: 50 Hz -3 dBFS, 30 Hz -3 dBFS (THD <= 1%) y 50 Hz +2 dBFS (limitador activo)
+    {
+        auto measureThdPct = [&](Chain& ch, double hz, float ampDb) -> double {
+            const std::size_t warm = 24000, n = 48000;
+            double re = 0, im = 0, total = 0;
+            const float amp = dbToGain(ampDb);
+            for (std::size_t i = 0; i < warm + n; ++i) {
+                const float x = static_cast<float>(amp * std::sin(2.0 * std::numbers::pi * hz * i / rate));
+                float y = 0;
+                ch.process(&x, &y, 1);
+                if (i >= warm) {
+                    const double ph = 2.0 * std::numbers::pi * hz * (i - warm) / rate;
+                    re += y * std::cos(ph);
+                    im -= y * std::sin(ph);
+                    total += static_cast<double>(y) * y;
+                }
+            }
+            const double fund = 2.0 * (re * re + im * im) / (static_cast<double>(n) * n);
+            const double tot = total / static_cast<double>(n);
+            const double harm = std::max(0.0, tot - fund);
+            return 100.0 * std::sqrt(harm / std::max(fund, 1e-12));
+        };
+        ChainSettings sLim = base; sLim.limiter = true;
+        ChainSettings sJmp = base; sJmp.limiter = true; sJmp.jumpscare = 100.0f;
+
+        auto cLim50 = std::make_unique<Chain>(rate, 1, sLim);
+        auto cJmp50 = std::make_unique<Chain>(rate, 1, sJmp);
+        const double thdLim50 = measureThdPct(*cLim50, 50.0, -3.0f);
+        const double thdJmp50 = measureThdPct(*cJmp50, 50.0, -3.0f);
+        MESSAGE("M1.2 (11a) THD 50 Hz -3 dBFS: limiter=", thdLim50, "%, jumpscare+limiter=", thdJmp50, "%");
+        CHECK(thdJmp50 <= thdLim50 + 1.0);
+
+        auto cJmp30 = std::make_unique<Chain>(rate, 1, sJmp);
+        const double thdJmp30 = measureThdPct(*cJmp30, 30.0, -3.0f);
+        MESSAGE("M1.2 (11b) THD 30 Hz -3 dBFS: jumpscare+limiter=", thdJmp30, "%");
+        CHECK(thdJmp30 <= 1.0);
+
+        auto cLim50p2 = std::make_unique<Chain>(rate, 1, sLim);
+        auto cJmp50p2 = std::make_unique<Chain>(rate, 1, sJmp);
+        const double thdLim50p2 = measureThdPct(*cLim50p2, 50.0, 2.0f);
+        const double thdJmp50p2 = measureThdPct(*cJmp50p2, 50.0, 2.0f);
+        MESSAGE("M1.2 (11c) THD 50 Hz +2 dBFS: limiter=", thdLim50p2, "%, jumpscare+limiter=", thdJmp50p2, "%");
+        CHECK(thdJmp50p2 <= thdLim50p2 + 1.0);
+    }
+}

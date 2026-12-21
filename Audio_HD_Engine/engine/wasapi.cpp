@@ -1399,6 +1399,10 @@ int runGameRoute(const GameRouteOptions& options) {
                         : (bypass.load(std::memory_order_relaxed) || ipcState.gameBypass.load(std::memory_order_relaxed));
                     const float gameTrim = ipcState.gameTrimDb.load(std::memory_order_relaxed);
                     const float gameFootsteps = ipcState.gameFootsteps.load(std::memory_order_relaxed);
+                    const float gameBass = ipcState.gameBass.load(std::memory_order_relaxed);
+                    const float gameClarity = ipcState.gameClarity.load(std::memory_order_relaxed);
+                    const float gameGunshots = ipcState.gameGunshots.load(std::memory_order_relaxed);
+                    const float gameJumpscare = ipcState.gameJumpscare.load(std::memory_order_relaxed);
                     float inPeakL = 0.0f, inPeakR = 0.0f;
                     for (unsigned f = 0; f < chainFrames; ++f) {
                         inPeakL = std::max(inPeakL, std::abs(stereo[2 * f]));
@@ -1407,7 +1411,7 @@ int runGameRoute(const GameRouteOptions& options) {
                     ULONG64 cyclesBefore = 0, cyclesAfter = 0;
                     const BOOL measured = QueryThreadCycleTime(currentThread, &cyclesBefore);
                     const auto begin = ticks();
-                    chainSwapper.process(stereo.data(), chainFrames, gameBypass, gameTrim, gameFootsteps);
+                    chainSwapper.process(stereo.data(), chainFrames, gameBypass, gameTrim, gameFootsteps, gameBass, gameClarity, gameGunshots, gameJumpscare);
                     const auto dspTicks = ticks() - begin;
                     if (measured && QueryThreadCycleTime(currentThread, &cyclesAfter) && cyclesAfter >= cyclesBefore)
                         dspCycles.add(cyclesAfter - cyclesBefore);

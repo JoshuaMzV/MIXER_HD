@@ -23,148 +23,240 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Grid Margin="20,16,20,18">
+    <Grid Margin="18,14,18,16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="340"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Columna izquierda: Cabecera + 7 Channel Strips -->
+        <Grid Grid.Column="0" Margin="0,0,14,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- Resumen y acciones de uso diario -->
-            <Grid Grid.Row="0" Margin="0,0,0,14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Tu espacio de audio" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/>
-                    <TextBlock Text="Revisa la señal, ajusta tu perfil y prepara una captura desde aquí." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0"/>
+            <!-- Cabecera compacta (sin presets duplicados ni tarjeta Motor) -->
+            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Mixer" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
+                    <TextBlock Text="  ·  Toca un canal para ver sus opciones" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="Abrir Mixer" Tag="03_MIXER" Click="OnNavigateClick" Style="{StaticResource DashboardAction}" Margin="0,0,8,0"/>
-                    <Button Content="Ver clips" Tag="08_CLIPS" Click="OnNavigateClick" Style="{StaticResource DashboardAction}" Margin="0,0,8,0"/>
-                    <Button Content="Guardar clip" Tag="08_CLIPS" Click="OnNavigateClick"
-                            Background="{DynamicResource AccentOrange}" Foreground="{DynamicResource BgMain}"
-                            BorderBrush="{DynamicResource AccentOrange}" BorderThickness="1" Padding="14,9"
-                            FontSize="12" FontWeight="Bold" Cursor="Hand" ToolTip="La captura todavía no está disponible; abre Clips para ver su estado."/>
+            </DockPanel>
+
+            <!-- Fila de 7 channel strips (U2.1 Paso B según Audio_HD_Mixer_Maqueta.html) -->
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+                    <controls:ChannelStripView Icon="🎮" ChannelName="JUEGO" SourceTag="CABLE-A" SourceBrush="#7FB2FF"
+                                               MeterValue="{Binding GameOutPeak}"
+                                               TrimDb="{Binding Home.VolumeTrimDb, Mode=TwoWay}"
+                                               DbText="{Binding Home.VolumeTrimDisplay}"
+                                               OutputLabel="{Binding OutputDeviceLabel}"
+                                               ToolTip="{Binding OutputDeviceLabel}"
+                                               IsSelected="{Binding IsGameSelected}"
+                                               SelectCommand="{Binding SelectGameCommand}"
+                                               TrimCommitted="OnGameStripTrimCommitted"
+                                               Margin="0,0,10,0"/>
+
+                    <controls:ChannelStripView Icon="🎤" ChannelName="MICRÓFONO" SourceTag="JBL Quantum" SourceBrush="#C49BFF"
+                                               MeterValue="{Binding MicOutPeak}"
+                                               TrimDb="{Binding MicTrimDb, Mode=TwoWay}"
+                                               DbText="{Binding MicTrimDisplay}"
+                                               OutputLabel="▸ CABLE (Discord)"
+                                               IsSelected="{Binding IsMicSelected}"
+                                               SelectCommand="{Binding SelectMicCommand}"
+                                               TrimCommitted="OnMicStripTrimCommitted"
+                                               Margin="0,0,10,0"/>
+
+                    <controls:ChannelStripView Icon="💬" ChannelName="CHAT" SourceTag="Discord · CABLE-B" SourceBrush="#7DE0C6"
+                                               IsComingSoon="True" DbText="—" OutputLabel="—" Margin="0,0,10,0"/>
+
+                    <controls:ChannelStripView Icon="🎵" ChannelName="MÚSICA" SourceTag="Spotify" SourceBrush="{DynamicResource TextMuted}"
+                                               IsComingSoon="True" DbText="—" OutputLabel="—" Margin="0,0,10,0"/>
+
+                    <controls:ChannelStripView Icon="🌐" ChannelName="NAVEGADOR" SourceTag="Edge · Chrome" SourceBrush="{DynamicResource TextMuted}"
+                                               IsComingSoon="True" DbText="—" OutputLabel="—" Margin="0,0,10,0"/>
+
+                    <controls:ChannelStripView Icon="🔔" ChannelName="SISTEMA" SourceTag="Windows" SourceBrush="{DynamicResource TextMuted}"
+                                               IsComingSoon="True" DbText="—" OutputLabel="—" Margin="0,0,18,0"/>
+
+                    <controls:ChannelStripView Icon="🔊" ChannelName="MASTER" SourceTag="Salida" SourceBrush="{DynamicResource AccentOrange}"
+                                               MeterValue="{Binding GameOutPeak}"
+                                               TrimDb="0"
+                                               DbText="0.0 dB"
+                                               OutputLabel="{Binding OutputDeviceLabel}"
+                                               ToolTip="{Binding OutputDeviceLabel}"
+                                               IsComingSoon="False"/>
                 </StackPanel>
-            </Grid>
-
-            <!-- Estado actual: compacto y sin repetir telemetría en varios paneles -->
-            <Grid Grid.Row="1" Margin="0,0,0,14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="10"/>
-                    <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="10"/>
-                    <ColumnDefinition Width="1.4*"/><ColumnDefinition Width="10"/>
-                    <ColumnDefinition Width="1.2*"/>
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource DashboardCard}">
-                    <StackPanel><TextBlock Text="MOTOR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><Ellipse Width="8" Height="8" Fill="{Binding EngineStatusBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="{Binding EngineStatusLabel}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextWhite}"/></StackPanel></StackPanel>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource DashboardCard}">
-                    <StackPanel><TextBlock Text="PERFIL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/><TextBlock Text="{Binding Home.ActivePresetDisplayName}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextWhite}" Margin="0,7,0,0"/></StackPanel>
-                </Border>
-                <Border Grid.Column="4" Style="{StaticResource DashboardCard}">
-                    <StackPanel><TextBlock Text="SALIDA DE JUEGO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/><TextBlock Text="{Binding OutputDeviceLabel}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextWhite}" Margin="0,7,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding OutputDeviceLabel}"/></StackPanel>
-                </Border>
-                <Border Grid.Column="6" Style="{StaticResource DashboardCard}">
-                    <StackPanel><TextBlock Text="LATENCIA" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/><TextBlock Text="{Binding LatencySummary}" FontFamily="Consolas" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource SignalMint}" Margin="0,7,0,0"/></StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Perfiles y accesos de mezcla, con jerarquía sencilla -->
-            <Grid Grid.Row="2" Margin="0,0,0,14">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.35*"/></Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource DashboardCard}">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,12"><TextBlock Text="Perfiles de audio" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/><Button DockPanel.Dock="Right" Content="Administrar" Tag="05_AJUSTES" Click="OnNavigateClick" HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentOrange}" FontSize="11" Cursor="Hand"/></DockPanel>
-                        <WrapPanel>
-                            <Button Content="Competitive FPS" Tag="competitive-fps" Click="OnQuickPresetClick" Padding="12,8" Margin="0,0,7,7" BorderThickness="1" FontWeight="SemiBold" Cursor="Hand">
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Background" Value="{DynamicResource BgElevated}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TextWhite}"/>
-                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Home.IsCompetitiveActive}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource AccentOrangeSoft}"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentOrange}"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="Immersive" Tag="immersive" Click="OnQuickPresetClick" Padding="12,8" Margin="0,0,7,7" BorderThickness="1" FontWeight="SemiBold" Cursor="Hand">
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Background" Value="{DynamicResource BgElevated}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TextWhite}"/>
-                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Home.IsImmersiveActive}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource AccentOrangeSoft}"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentOrange}"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="Music Flat" Tag="music-flat" Click="OnQuickPresetClick" Padding="12,8" Margin="0,0,7,7" BorderThickness="1" FontWeight="SemiBold" Cursor="Hand">
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Background" Value="{DynamicResource BgElevated}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TextWhite}"/>
-                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Home.IsMusicFlatActive}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource AccentOrangeSoft}"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentOrange}"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </WrapPanel>
-                        <TextBlock Text="El perfil activo aparece arriba. Puedes cambiarlo aquí o abrir la configuración para administrar tus perfiles." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource DashboardCard}">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <DockPanel><TextBlock Text="Juego" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/><TextBlock DockPanel.Dock="Right" Text="{Binding Home.GameStatusText}" HorizontalAlignment="Right" Margin="8,0,0,0" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/></DockPanel>
-                            <controls:LevelMeter Label="Entrada" Value="{Binding GameInPeak}" Minimum="0" Maximum="1" Margin="0,13,0,8"/>
-                            <controls:LevelMeter Label="Salida" Value="{Binding GameOutPeak}" Minimum="0" Maximum="1"/>
-                            <controls:LabeledSlider x:Name="QuickTrimSlider" Label="Nivel" DisplayValue="{Binding Home.VolumeTrimDisplay}" Minimum="-12" Maximum="12" TickFrequency="0.5" Value="{Binding Home.VolumeTrimDb, Mode=TwoWay}" PreviewMouseUp="OnQuickTrimCommit" KeyUp="OnQuickTrimKeyCommit" Margin="0,10,0,0"/>
-                        </StackPanel>
-                        <Rectangle Grid.Column="1" Width="1" Fill="{DynamicResource BorderDark}" HorizontalAlignment="Center"/>
-                        <StackPanel Grid.Column="2">
-                            <DockPanel><TextBlock Text="Micrófono" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/><Button DockPanel.Dock="Right" Content="Bypass" Command="{Binding Voice.ToggleBypassCommand}" HorizontalAlignment="Right" Padding="10,3" FontSize="10" Background="{DynamicResource BgElevated}" Foreground="{DynamicResource TextWhite}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Hand"/></DockPanel>
-                            <controls:LevelMeter Label="Entrada" Value="{Binding MicInPeak}" Minimum="0" Maximum="1" Margin="0,13,0,8"/>
-                            <controls:LevelMeter Label="Salida" Value="{Binding MicOutPeak}" Minimum="0" Maximum="1"/>
-                            <TextBlock Text="{Binding Home.CleanModeLabel}" FontSize="11" Foreground="{DynamicResource SignalMint}" Margin="0,12,0,0"/>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- Captura con disponibilidad real; la navegación lleva a Clips -->
-            <Border Grid.Row="3" Style="{StaticResource DashboardCard}" Padding="16,13">
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource AccentOrangeSoft}" VerticalAlignment="Center"><TextBlock Text="●" Foreground="{DynamicResource AccentOrange}" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="Captura y clips" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextWhite}"/><Border Background="{DynamicResource BgElevated}" CornerRadius="8" Padding="7,2" Margin="9,0,0,0"><TextBlock Text="Aún no configurado" FontSize="10" Foreground="{DynamicResource TextMuted}"/></Border></StackPanel>
-                        <TextBlock Text="La captura de juego todavía no está disponible. El motor de audio sigue funcionando con normalidad." FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Grid.Column="2" Content="Abrir Clips  →" Tag="08_CLIPS" Click="OnNavigateClick" Style="{StaticResource DashboardAction}" VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
+            </ScrollViewer>
         </Grid>
-    </ScrollViewer>
+
+        <!-- Columna derecha: Panel del canal seleccionado (U2.1 Paso C) -->
+        <Border Grid.Column="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="14" Padding="14">
+            <Grid>
+                <!-- PANEL JUEGO -->
+                <Grid Visibility="{Binding IsGameSelected, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="🎮  Juego" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
+                        <Button x:Name="BtnGameAB" DockPanel.Dock="Right" Content="A/B"
+                                PreviewMouseLeftButtonDown="OnGameAbDown"
+                                PreviewMouseLeftButtonUp="OnGameAbUp"
+                                LostMouseCapture="OnGameAbLost"
+                                LostKeyboardFocus="OnGameAbLost"
+                                ToolTip="Mantén presionado para escuchar el audio original sin procesamiento"
+                                HorizontalAlignment="Right" Padding="10,4" FontSize="11" FontWeight="SemiBold" Cursor="Hand"
+                                Background="{DynamicResource BgElevated}" Foreground="{DynamicResource TextDark}"
+                                BorderBrush="{DynamicResource BorderDark}" BorderThickness="1"/>
+                    </DockPanel>
+                    <TabControl Grid.Row="1" Grid.RowSpan="2" Background="Transparent" BorderThickness="0">
+                        <TabItem Header="Sonido">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <WrapPanel Margin="0,0,0,12">
+                                        <Button Content="Competitive FPS" Tag="competitive-fps" Click="OnQuickPresetClick" Padding="9,4" Margin="0,0,6,6" FontSize="11" Cursor="Hand" Style="{StaticResource DashboardAction}"/>
+                                        <Button Content="Immersive" Tag="immersive" Click="OnQuickPresetClick" Padding="9,4" Margin="0,0,6,6" FontSize="11" Cursor="Hand" Style="{StaticResource DashboardAction}"/>
+                                        <Button Content="Music Flat" Tag="music-flat" Click="OnQuickPresetClick" Padding="9,4" Margin="0,0,6,6" FontSize="11" Cursor="Hand" Style="{StaticResource DashboardAction}"/>
+                                    </WrapPanel>
+                                    <controls:LabeledSlider x:Name="SldGameFootsteps" Label="Pasos" DisplayValue="{Binding Gaming.PendingFootsteps, StringFormat='{}{0:0}'}"
+                                                            Minimum="0" Maximum="100" TickFrequency="1" Value="{Binding Gaming.PendingFootsteps, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnGameParamCommit" KeyUp="OnGameParamKeyCommit" Tag="footsteps" Margin="0,0,0,10"/>
+                                    <controls:LabeledSlider x:Name="SldGameClarity" Label="Claridad" DisplayValue="{Binding Gaming.PendingClarity, StringFormat='{}{0:0}'}"
+                                                            Minimum="0" Maximum="100" TickFrequency="1" Value="{Binding Gaming.PendingClarity, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnGameParamCommit" KeyUp="OnGameParamKeyCommit" Tag="clarity" Margin="0,0,0,10"/>
+                                    <controls:LabeledSlider x:Name="SldGameBass" Label="Graves" DisplayValue="{Binding Gaming.PendingBass, StringFormat='{}{0:0}'}"
+                                                            Minimum="0" Maximum="100" TickFrequency="1" Value="{Binding Gaming.PendingBass, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnGameParamCommit" KeyUp="OnGameParamKeyCommit" Tag="bass" Margin="0,0,0,10"/>
+                                    <controls:LabeledSlider x:Name="SldGameGunshots" Label="Disparos" DisplayValue="{Binding Gaming.PendingGunshots, StringFormat='{}{0:0}'}"
+                                                            Minimum="0" Maximum="100" TickFrequency="1" Value="{Binding Gaming.PendingGunshots, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnGameParamCommit" KeyUp="OnGameParamKeyCommit" Tag="gunshots" Margin="0,0,0,10"/>
+                                    <controls:LabeledSlider x:Name="SldGameJumpscare" Label="Sustos" DisplayValue="{Binding Gaming.PendingJumpscare, StringFormat='{}{0:0}'}"
+                                                            Minimum="0" Maximum="100" TickFrequency="1" Value="{Binding Gaming.PendingJumpscare, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnGameParamCommit" KeyUp="OnGameParamKeyCommit" Tag="jumpscare" Margin="0,0,0,10"/>
+                                    <Expander Header="Avanzado (Próximamente)" IsExpanded="False" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,6,0,0">
+                                        <TextBlock Text="Próximamente" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,6,0,0"/>
+                                    </Expander>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="Espacial (Próximamente)" IsEnabled="False"/>
+                        <TabItem Header="Salida">
+                            <StackPanel Margin="0,10,0,0">
+                                <TextBlock Text="Dispositivo de salida activo" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                <TextBlock Text="{Binding OutputDeviceLabel}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                <TextBlock Text="{Binding SelectedLatencyText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource SignalMint}" Margin="0,0,0,12"/>
+                                <Button Content="Cambiar dispositivos en Rutas →" Tag="06_RUTAS" Click="OnNavigateClick" Style="{StaticResource DashboardAction}" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+
+                <!-- PANEL MICRÓFONO -->
+                <Grid Visibility="{Binding IsMicSelected, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="🎤  Micrófono" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="A/B" IsEnabled="False" ToolTip="Próximamente"
+                                HorizontalAlignment="Right" Padding="10,4" FontSize="11" FontWeight="SemiBold"
+                                Background="{DynamicResource BgElevated}" Foreground="{DynamicResource TextDark}"
+                                BorderBrush="{DynamicResource BorderDark}" BorderThickness="1"/>
+                    </DockPanel>
+                    <TabControl Grid.Row="1" Grid.RowSpan="2" Background="Transparent" BorderThickness="0">
+                        <TabItem Header="Limpieza">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Quitar ruido" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <Button Content="Apagado" IsEnabled="False" ToolTip="Próximamente" Padding="8,4" Margin="0,0,6,0" FontSize="11"/>
+                                        <Button Content="Normal" Command="{Binding Voice.SetCleanStandardCommand}" Padding="9,4" Margin="0,0,6,0" FontSize="11"
+                                                ToolTip="Supresión ligera de ruido en tiempo real (RNNoise)">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Voice.IsStandardCleanActive}" Value="True">
+                                                            <Setter Property="Background" Value="#FF7A1A"/>
+                                                            <Setter Property="BorderBrush" Value="#FF7A1A"/>
+                                                            <Setter Property="Foreground" Value="#121316"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="Máximo" Command="{Binding Voice.SetCleanMaxCommand}" Padding="9,4" FontSize="11"
+                                                ToolTip="Supresión neuronal profunda (DeepFilterNet3)">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Voice.IsMaxCleanActive}" Value="True">
+                                                            <Setter Property="Background" Value="#FF7A1A"/>
+                                                            <Setter Property="BorderBrush" Value="#FF7A1A"/>
+                                                            <Setter Property="Foreground" Value="#121316"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                    <controls:LabeledSlider x:Name="SldMicGate" Label="Sensibilidad de la puerta" DisplayValue="{Binding Voice.ThresholdDisplay}"
+                                                            Minimum="-70" Maximum="-15" TickFrequency="1" Value="{Binding Voice.PendingThresholdDb, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnMicGateCommit" KeyUp="OnMicGateKeyCommit" Margin="0,0,0,10"/>
+                                    <TextBlock Text="{Binding Voice.CleanStateDisplay}" FontSize="11" Foreground="{DynamicResource SignalMint}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <Expander Header="Avanzado (Próximamente)" IsExpanded="False" Foreground="{DynamicResource TextMuted}" FontSize="11">
+                                        <TextBlock Text="{Binding Voice.DfnCpuPct, StringFormat='Uso de procesador de la limpieza: {0:0.0} %'}"
+                                                   ToolTip="Uso de CPU del hilo de DeepFilterNet3" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,6,0,0"/>
+                                    </Expander>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="Tono">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <CheckBox Content="Ecualizador vocal activo" IsChecked="{Binding Voice.ConfirmedEqEnabled, Mode=OneWay}" Click="OnMicEqToggleClick" Foreground="{DynamicResource TextDark}" Margin="0,0,0,10"/>
+                                    <controls:LabeledSlider Label="Corte de graves (HPF)" DisplayValue="{Binding Voice.HighPassDisplay}"
+                                                            Minimum="60" Maximum="160" TickFrequency="5" Value="{Binding Voice.PendingHighPassHz, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnMicEqCommit" KeyUp="OnMicEqKeyCommit" Margin="0,0,0,8"/>
+                                    <controls:LabeledSlider Label="Cuerpo · 220 Hz" DisplayValue="{Binding Voice.BodyDisplay}"
+                                                            Minimum="-6" Maximum="6" TickFrequency="0.5" Value="{Binding Voice.PendingBodyDb, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnMicEqCommit" KeyUp="OnMicEqKeyCommit" Margin="0,0,0,8"/>
+                                    <controls:LabeledSlider Label="Presencia · 2,6 kHz" DisplayValue="{Binding Voice.PresenceDisplay}"
+                                                            Minimum="-6" Maximum="6" TickFrequency="0.5" Value="{Binding Voice.PendingPresenceDb, Mode=TwoWay}"
+                                                            PreviewMouseUp="OnMicEqCommit" KeyUp="OnMicEqKeyCommit" Margin="0,0,0,10"/>
+                                    <Expander Header="Avanzado (curva EQ)" IsExpanded="False" Foreground="{DynamicResource TextMuted}" FontSize="11">
+                                        <controls:EqCurveView CurvePoints="{Binding Voice.EqCurvePoints}" Height="50" Margin="0,6,0,0"/>
+                                    </Expander>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="Nivel">
+                            <StackPanel Margin="0,10,0,0">
+                                <TextBlock Text="Volumen automático: Encendido" ToolTip="Control automático de ganancia (AGC2)" FontSize="11.5" Foreground="{DynamicResource TextDark}" Margin="0,0,0,8"/>
+                                <TextBlock Text="Evitar picos: Activo" ToolTip="Limitador de seguridad a −1 dBFS" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,10"/>
+                                <Expander Header="Avanzado (Próximamente)" IsExpanded="False" Foreground="{DynamicResource TextMuted}" FontSize="11">
+                                    <TextBlock Text="Próximamente" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,6,0,0"/>
+                                </Expander>
+                            </StackPanel>
+                        </TabItem>
+                        <TabItem Header="Dispositivo">
+                            <StackPanel Margin="0,10,0,0">
+                                <TextBlock Text="Entrada" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                <TextBlock Text="{Binding Voice.PhysicalInputName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                <TextBlock Text="Enviar a (Discord / OBS)" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                <TextBlock Text="{Binding Voice.DiscordDeviceName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SignalMint}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                <TextBlock Text="{Binding SelectedLatencyText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+                                <Button Content="Cambiar dispositivos en Rutas →" Tag="06_RUTAS" Click="OnNavigateClick" Style="{StaticResource DashboardAction}" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>

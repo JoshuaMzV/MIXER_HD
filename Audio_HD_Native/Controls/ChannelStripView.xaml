@@ -1,0 +1,122 @@
+<UserControl x:Class="Audio_HD.Controls.ChannelStripView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="118">
+    <Border x:Name="RootBorder"
+            MouseLeftButtonDown="OnStripMouseDown"
+            CornerRadius="14"
+            BorderThickness="1"
+            Padding="8,12,8,10"
+            Background="{DynamicResource BgCard}"
+            BorderBrush="{DynamicResource BorderDark}">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Opacity" Value="1"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsComingSoon, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                        <Setter Property="Opacity" Value="0.45"/>
+                        <Setter Property="Cursor" Value="Arrow"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Badge Próximamente -->
+            <Border Grid.Row="0" HorizontalAlignment="Right" CornerRadius="5" Padding="5,1"
+                    Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1"
+                    Margin="0,-6,-2,2">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsComingSoon, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="Próximamente" FontSize="8.5" Foreground="{DynamicResource TextMuted}"/>
+            </Border>
+
+            <!-- Icono + Nombre -->
+            <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,4">
+                <TextBlock Text="{Binding Icon, RelativeSource={RelativeSource AncestorType=UserControl}}" FontSize="20" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding ChannelName, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
+                           HorizontalAlignment="Center" Margin="0,3,0,0"/>
+            </StackPanel>
+
+            <!-- Etiqueta de origen -->
+            <Border Grid.Row="2" Background="{DynamicResource BgElevated}" CornerRadius="6" Padding="7,2"
+                    HorizontalAlignment="Center" Margin="0,0,0,8">
+                <TextBlock Text="{Binding SourceTag, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           FontSize="10" Foreground="{Binding SourceBrush, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="94"/>
+            </Border>
+
+            <!-- Medidor real + Fader (-12 a +12 dB) -->
+            <Grid Grid.Row="3" MinHeight="145" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Width="8" HorizontalAlignment="Right" Margin="0,4,10,4"
+                        CornerRadius="4" Background="{DynamicResource BgElevated}">
+                    <ProgressBar Orientation="Vertical" Minimum="0" Maximum="1"
+                                 Value="{Binding MeterValue, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="{DynamicResource StatusOk}"/>
+                </Border>
+                <Slider Grid.Column="1" Orientation="Vertical" Minimum="-12" Maximum="12" TickFrequency="0.5"
+                        Value="{Binding TrimDb, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                        IsEnabled="{Binding IsOperational, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        PreviewMouseUp="OnFaderCommit"
+                        KeyUp="OnFaderKeyCommit"
+                        HorizontalAlignment="Center" MinHeight="135"/>
+            </Grid>
+
+            <!-- Valor en dB -->
+            <TextBlock Grid.Row="4"
+                       Text="{Binding DbText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}"
+                       HorizontalAlignment="Center" Margin="0,0,0,6"/>
+
+            <!-- Botones Mute (desactivado: falta en motor) y FX -->
+            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
+                <Button Content="🔇" IsEnabled="False" ToolTip="Mute real pendiente en el motor (no simulado)"
+                        Padding="8,3" Margin="0,0,5,0" FontSize="11"
+                        Background="{DynamicResource BgElevated}" Foreground="{DynamicResource TextMuted}"
+                        BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" Cursor="Arrow"/>
+                <Button Content="FX"
+                        IsEnabled="{Binding IsOperational, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Command="{Binding SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Padding="9,3" FontSize="10.5" FontWeight="SemiBold" Cursor="Hand"
+                        Background="{DynamicResource AccentOrange}" Foreground="{DynamicResource BgMain}"
+                        BorderBrush="{DynamicResource AccentOrange}" BorderThickness="1"/>
+            </StackPanel>
+
+            <!-- Salida -->
+            <Border Grid.Row="6" BorderBrush="{DynamicResource BorderDark}" BorderThickness="0,1,0,0" Padding="0,6,0,0">
+                <TextBlock Text="{Binding OutputLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           FontSize="10" Foreground="{DynamicResource TextMuted}"
+                           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

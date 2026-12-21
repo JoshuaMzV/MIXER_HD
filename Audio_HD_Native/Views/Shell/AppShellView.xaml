@@ -64,38 +64,15 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Pie de la barra lateral -->
-                <Border DockPanel.Dock="Bottom" Background="{DynamicResource BgMain}" BorderBrush="{DynamicResource BorderDark}"
-                        BorderThickness="1" CornerRadius="8" Margin="10,8,10,12" Padding="10">
-                    <StackPanel>
-                        <controls:StatusBadge Label="{Binding EngineStatusText}" DotBrush="{Binding EngineStatusBrush}" Margin="0,0,0,8"/>
-                        <TextBlock Text="Perfil activo" FontSize="10" Foreground="{DynamicResource TextDim}"/>
-                        <TextBlock Text="{Binding ActivePresetName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" Margin="0,1,0,8"/>
-                        <DockPanel>
-                            <Button Content="Diagnóstico" Command="{Binding OpenDiagnosticsCommand}"
-                                    Padding="8,4" FontSize="10" Background="{DynamicResource BgElevated}"
-                                    Foreground="{DynamicResource TextDark}" BorderBrush="{DynamicResource BorderDark}"
-                                    BorderThickness="1" Cursor="Hand"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding AppVersion}" FontSize="10" FontFamily="Consolas"
-                                       Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                        </DockPanel>
-                    </StackPanel>
-                </Border>
+                <!-- Pie de la barra lateral limpio (estado único en la barra superior) -->
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AppVersion}" FontSize="10" FontFamily="Consolas"
+                           Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
 
-                <!-- Exactamente 5 secciones principales en el orden aprobado -->
+        <!-- Exactamente 4 secciones principales (UI_NEXT §2): Mixer, Clips, Rutas, Configuración -->
                 <StackPanel Margin="0,4,0,0">
                     <RadioButton Style="{StaticResource ShellNavButton}" GroupName="ShellNav"
                                  IsChecked="{Binding IsDashboardActive, Mode=OneWay}"
                                  Command="{Binding NavigateDashboardCommand}"
-                                 AutomationProperties.Name="Inicio">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⌂" FontSize="14" Width="20" VerticalAlignment="Center"/>
-                            <TextBlock Text="Inicio" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource ShellNavButton}" GroupName="ShellNav"
-                                 IsChecked="{Binding IsMixerActive, Mode=OneWay}"
-                                 Command="{Binding NavigateMixerCommand}"
                                  AutomationProperties.Name="Mixer">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="☰" FontSize="13" Width="20" VerticalAlignment="Center"/>
@@ -153,9 +130,11 @@
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <controls:StatusBadge Label="{Binding EngineStatusText}" DotBrush="{Binding EngineStatusBrush}" Margin="0,0,10,0"/>
-                        <controls:QuickActionButton Label="{Binding BypassLabel}" ActionCommand="{Binding ToggleBypassCommand}" Margin="0,0,8,0"/>
-                        <controls:QuickActionButton Label="Rutas" ActionCommand="{Binding NavigateRoutesCommand}"/>
+                        <TextBlock Text="{Binding AudioSummaryText}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <Border Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="999" Padding="10,4" Opacity="0.45" Cursor="Arrow" ToolTip="Disponible cuando exista el módulo de clips">
+                            <TextBlock Text="⏺ Clips · Próximamente" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                        </Border>
+                        <controls:StatusBadge Label="{Binding EngineStatusText}" DotBrush="{Binding EngineStatusBrush}" Margin="10,0,0,0"/>
                     </StackPanel>
                     <Border/>
                 </DockPanel>
@@ -164,19 +143,8 @@
             <!-- ÁREA CENTRAL DE CONTENIDO -->
             <ContentPresenter x:Name="ContentHost" Grid.Row="1" Content="{Binding InnerContent, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
 
-            <!-- BARRA INFERIOR DE ESTADO -->
-            <Border Grid.Row="2" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="0,1,0,0" Padding="18,0">
-                <DockPanel LastChildFill="True">
-                    <TextBlock Text="{Binding AudioSummaryText}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <Button Content="Rutas" Command="{Binding NavigateRoutesCommand}" Background="Transparent" BorderThickness="0"
-                                Foreground="{DynamicResource TextMuted}" FontSize="11" Padding="8,2" Cursor="Hand"/>
-                        <Button Content="Configuración" Command="{Binding NavigateSettingsCommand}" Background="Transparent" BorderThickness="0"
-                                Foreground="{DynamicResource TextMuted}" FontSize="11" Padding="8,2" Cursor="Hand"/>
-                    </StackPanel>
-                    <Border/>
-                </DockPanel>
-            </Border>
+            <!-- BARRA INFERIOR LIMPIA -->
+            <Border Grid.Row="2" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="0,1,0,0" Padding="18,0"/>
         </Grid>
     </Grid>
 </UserControl>

@@ -1318,16 +1318,16 @@
                                     <TextBlock Text="DISPOSITIVO" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
                                     <ComboBox Name="CmbSettingsDevice" Style="{StaticResource TacticalComboBoxStyle}" Margin="0,0,0,14" SelectionChanged="OnDeviceSelectionChanged"/>
 
-                                    <TextBlock Text="FRECUENCIA DE MUESTREO" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="FRECUENCIA DE MUESTREO · Próximamente" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
                                     <Grid Margin="0,0,0,14">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <Button Name="BtnSample44" Grid.Column="0" Content="44.1" Style="{StaticResource TacticalBtnStyle}" Margin="0,0,3,0" Click="OnSampleRateClick"/>
-                                        <Button Name="BtnSample48" Style="{StaticResource TacticalBtnStyle}" Grid.Column="1" Content="48.0" Background="{StaticResource BgDark}" Foreground="#FFFFFF" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" FontWeight="Bold" Margin="3,0,3,0" Click="OnSampleRateClick"/>
-                                        <Button Name="BtnSample96" Grid.Column="2" Content="96.0" Style="{StaticResource TacticalBtnStyle}" Margin="3,0,0,0" Click="OnSampleRateClick"/>
+                                        <Button Name="BtnSample44" Grid.Column="0" Content="44.1" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalBtnStyle}" Margin="0,0,3,0" Click="OnSampleRateClick"/>
+                                        <Button Name="BtnSample48" Style="{StaticResource TacticalBtnStyle}" Grid.Column="1" Content="48.0" IsEnabled="False" ToolTip="Próximamente" Background="{StaticResource BgDark}" Foreground="#FFFFFF" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" FontWeight="Bold" Margin="3,0,3,0" Click="OnSampleRateClick"/>
+                                        <Button Name="BtnSample96" Grid.Column="2" Content="96.0" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalBtnStyle}" Margin="3,0,0,0" Click="OnSampleRateClick"/>
                                     </Grid>
 
-                                    <TextBlock Text="TAMAÑO DE BUFFER" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
-                                    <ComboBox Name="CmbBufferSize" Style="{StaticResource TacticalComboBoxStyle}">
+                                    <TextBlock Text="TAMAÑO DE BUFFER · Próximamente" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+                                    <ComboBox Name="CmbBufferSize" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalComboBoxStyle}">
                                         <ComboBoxItem Content="128 Samples (2.6 ms)" IsSelected="True"/>
                                         <ComboBoxItem Content="256 Samples (5.3 ms)"/>
                                         <ComboBoxItem Content="512 Samples (10.6 ms)"/>
@@ -1338,15 +1338,20 @@
                             <!-- Box: CALIBRACIÓN (Test Tone Generator) -->
                             <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14">
                                 <StackPanel>
-                                    <TextBlock Text="Calibración" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <TextBlock Text="Calibración" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                                        <Border Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Próximamente" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}"/>
+                                        </Border>
+                                    </StackPanel>
                                     
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <Button Name="BtnTone1kHz" Grid.Column="0" Content="TONO 1 kHz" Style="{StaticResource TacticalBtnStyle}" Click="OnTestToneClick"/>
-                                        <Slider Name="SliderToneVol" Style="{StaticResource VoiceSlider}" Grid.Column="1" Minimum="0" Maximum="100" Value="30" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                        <Button Name="BtnTone1kHz" Grid.Column="0" Content="TONO 1 kHz" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalBtnStyle}" Click="OnTestToneClick"/>
+                                        <Slider Name="SliderToneVol" Style="{StaticResource VoiceSlider}" Grid.Column="1" IsEnabled="False" ToolTip="Próximamente" Minimum="0" Maximum="100" Value="30" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                     </Grid>
 
-                                    <TextBlock Text="BAJA EL VOLUMEN ANTES DE ACTIVAR. EL TONO SE DETIENE SOLO AL PULSAR DE NUEVO." FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentOrange}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Generador de tono de calibración no disponible aún (Próximamente)." FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -1360,6 +1365,17 @@
                                     <TextBlock Text="Rutas virtuales (CABLE-A / CABLE), dispositivos y salud de AudioHD.Engine ahora viven dentro de Ajustes avanzados." FontSize="12" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                     <Button Content="ABRIR RUTAS Y DISPOSITIVOS" Style="{StaticResource TacticalBtnStyle}" FontSize="11" FontWeight="Bold" Padding="12,8" HorizontalAlignment="Left" Margin="0,0,0,12" Click="OnOpenRoutesFromSettingsClick"/>
                                     <TextBlock Text="Perfiles oficiales únicos: Competitive FPS · Immersive · Music Flat (gestiónalos desde Inicio o Gaming)." FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Vistas anteriores (acceso temporal U1.1)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,12,0,6"/>
+                                    <WrapPanel>
+                                        <Button Content="Inicio (HomeView)" Tag="00_INICIO" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                        <Button Content="GamingView" Tag="02_GAMING" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                        <Button Content="VoiceView" Tag="04_VOICE" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                        <Button Content="MixerView" Tag="03_MIXER" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                        <Button Content="Consola (View01Signal)" Tag="01_SEÑAL" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                        <Button Content="Curva EQ (View02Plot)" Tag="02_TRAZADO" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                        <Button Content="Mezclador Win (View03Mixer)" Tag="03_NIVEL" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                        <Button Content="Micro legacy (View04)" Tag="04_MICROFONO" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
+                                    </WrapPanel>
                                 </StackPanel>
                             </Border>
 
@@ -1478,11 +1494,94 @@
                 <!-- VIEW 07: CAPTURE STUDIO (SECCIÓN RESERVADA, SIN FUNCIONES SIMULADAS) -->
                 <views:CaptureStudioPlaceholderView x:Name="View07Capture" Visibility="Collapsed" DataContext="{Binding Capture}"/>
 
-                <!-- CLIPS (UI-01: estado vacío elegante, sin funciones simuladas) -->
+                <!-- CLIPS (C0 integrado: supervisión de AudioHD.Clips.exe y control por pipe) -->
                 <Grid x:Name="ViewClipsPlaceholder" Visibility="Collapsed" Margin="26,22">
-                    <controls:EmptyState StatusLabel="En desarrollo · UI-05"
-                                         Title="Clips y replay buffer"
-                                         Description="Aquí se gestionarán tus clips guardados, duración del buffer y atajos cuando el proceso independiente de captura esté conectado."/>
+                    <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="14" Padding="22" VerticalAlignment="Top" MaxWidth="680">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBlock Text="Clips (NVENC 720p60 · Discord 20 MB)" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
+                                <Button DockPanel.Dock="Right" Content="Reiniciar" Command="{Binding Shell.ClipsRestartCommand}" HorizontalAlignment="Right" Padding="10,4" FontSize="11"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Shell.ClipsStatusText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrange}" Margin="0,0,0,6"/>
+                            <TextBlock Text="{Binding Shell.ClipsTelemetryText}" FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,14"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Button Content="Armar buffer" Command="{Binding Shell.ClipsArmCommand}" Padding="12,6" Margin="0,0,8,0"/>
+                                <Button Content="Desarmar" Command="{Binding Shell.ClipsDisarmCommand}" Padding="12,6" Margin="0,0,8,0"/>
+                                <Button Content="Guardar clip (Alt+F10)" Command="{Binding Shell.ClipsSaveCommand}" Background="#FF7A1A" Foreground="#121316" BorderBrush="#FF7A1A" Padding="14,6" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="130"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Calidad" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="CmbClipsQuality" SelectedIndex="1">
+                                        <ComboBoxItem Content="Ligero 720p30 (2.5 Mbps)" Tag="ligero"/>
+                                        <ComboBoxItem Content="Discord 20 MB (720p60 · 4.8 Mbps)" Tag="discord_20mb"/>
+                                        <ComboBoxItem Content="Alta calidad (1080p60 · 8.0 Mbps)" Tag="alta"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Duración" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="CmbClipsDuration" SelectedIndex="1">
+                                        <ComboBoxItem Content="15 segundos" Tag="15"/>
+                                        <ComboBoxItem Content="30 segundos" Tag="30"/>
+                                        <ComboBoxItem Content="60 segundos" Tag="60"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Audio del juego (captura)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="CmbClipsGameAudio"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Tu voz (micrófono)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="CmbClipsMicAudio"/>
+                                </StackPanel>
+                                <Button Grid.Column="3" Content="Aplicar" Click="OnClipsApplyAudioClick" VerticalAlignment="Bottom" Margin="10,0,0,0" Padding="12,6"/>
+                            </Grid>
+                            <DockPanel Margin="0,4,0,6">
+                                <TextBlock Text="Clips guardados (C:\Users\joshu\Videos\AudioHD_Clips):" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="Actualizar" Click="OnClipsRefreshListClick" Padding="8,3" FontSize="10.5" Margin="0,0,6,0"/>
+                                    <Button Content="Abrir carpeta" Click="OnClipsOpenFolderClick" Padding="8,3" FontSize="10.5"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ScrollViewer Height="210" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#121316" Margin="0,0,0,10">
+                                <ItemsControl x:Name="LstSavedClips">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#1A1C20" BorderBrush="#2D3139" BorderThickness="1" CornerRadius="8" Width="178" Margin="6" Padding="6" Cursor="Hand" MouseLeftButtonDown="OnClipCardClick" Tag="{Binding FullPath}">
+                                                <StackPanel>
+                                                    <Border Height="92" CornerRadius="6" Background="#0F1115" ClipToBounds="True" Margin="0,0,0,6">
+                                                        <Image Source="{Binding ThumbnailPath}" Stretch="UniformToFill"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding FileName}" FontSize="11" FontWeight="SemiBold" Foreground="#ECEDEF" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding MetaText}" FontSize="10" Foreground="#8E929B" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock Text="Último clip:" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                            <TextBlock Text="{Binding Shell.LastClipText}" FontSize="11.5" Foreground="{DynamicResource TextDark}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Grid>
         </Grid>

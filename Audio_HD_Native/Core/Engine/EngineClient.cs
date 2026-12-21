@@ -12,7 +12,10 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Audio_HD.Core.Engine;
 
-public sealed record EngineDeviceInfo(string Id, string Name);
+public sealed record EngineDeviceInfo(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
 
 public enum ConnectStatus { Connected, NoServer, ForeignServer }
 

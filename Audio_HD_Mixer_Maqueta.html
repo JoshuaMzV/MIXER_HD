@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Audio HD — Maqueta del Mixer (objetivo de diseño)</title>
+<style>
+:root{
+  --bg:#121316; --panel:#1A1C20; --panel2:#202329; --line:#2A2D34;
+  --text:#ECEDEF; --muted:#8E929B; --acc:#FF7A1A; --acc-soft:rgba(255,122,26,.14);
+  --ok:#3DD68C; --warn:#F5B83D; --err:#F0524F; --off:#4A4E57;
+}
+*{box-sizing:border-box}
+@media (prefers-color-scheme: light){ :root{ color-scheme:dark } }
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:64px 1fr 340px;grid-template-rows:52px 1fr;height:100vh;min-height:640px}
+/* Barra superior */
+.top{grid-column:1/4;display:flex;align-items:center;gap:14px;padding-inline:14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--acc);display:grid;place-items:center;font-weight:800;color:#121316}
+.pill{display:flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);white-space:nowrap}
+.pill b{font-weight:600}
+.pill.acc{border-color:var(--acc);color:var(--acc)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.spacer{flex:1}
+.mutedtxt{color:var(--muted)}
+/* Nav */
+.nav{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;padding-block:10px;gap:6px}
+.nav button{all:unset;cursor:pointer;width:52px;padding-block:8px;border-radius:10px;text-align:center;color:var(--muted);font-size:10.5px}
+.nav button span{display:block;font-size:18px;margin-bottom:2px}
+.nav button.on{background:var(--acc-soft);color:var(--acc)}
+.nav button:disabled{opacity:.45;cursor:default}
+/* Mixer */
+.main{display:flex;flex-direction:column;min-width:0}
+.mhead{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+.mhead h1{font-size:18px;margin:0;font-weight:650}
+.strips{flex:1;display:flex;gap:10px;padding:10px 18px 18px;overflow-x:auto;align-items:stretch}
+.strip{width:118px;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;padding:12px 8px 10px;gap:8px;cursor:pointer;position:relative}
+.strip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.strip.soon{opacity:.45;cursor:default}
+.strip.master{margin-inline-start:10px;background:var(--panel2)}
+.ico{font-size:22px}
+.name{font-weight:650;letter-spacing:.3px}
+.src{font-size:10.5px;padding:2px 7px;border-radius:6px;background:var(--panel2);color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src.g{color:#7FB2FF}.src.m{color:#C49BFF}.src.c{color:#7DE0C6}
+.fadwrap{flex:1;display:flex;gap:8px;align-items:stretch;min-height:170px;width:100%;justify-content:center}
+.meter{width:8px;border-radius:4px;background:var(--panel2);position:relative;overflow:hidden}
+.meter i{position:absolute;inset-inline:0;bottom:0;border-radius:4px;background:linear-gradient(to top,var(--ok) 0 70%,var(--warn) 70% 88%,var(--err) 88%)}
+.fader{width:6px;border-radius:3px;background:var(--panel2);position:relative}
+.fader b{position:absolute;inset-inline-start:-9px;width:24px;height:12px;border-radius:4px;background:var(--text);box-shadow:0 1px 3px #000a}
+.db{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px}
+.btns{display:flex;gap:6px}
+.b{all:unset;cursor:pointer;padding:4px 9px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-size:11px}
+.b.on{background:var(--acc);border-color:var(--acc);color:#121316;font-weight:650}
+.out{font-size:10.5px;color:var(--muted);width:100%;text-align:center;border-top:1px solid var(--line);padding-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soonTag{position:absolute;top:8px;inset-inline-end:8px;font-size:9px;color:var(--muted);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+/* Panel derecho */
+.side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-width:0}
+.shead{padding:14px 16px 8px;display:flex;align-items:center;gap:10px}
+.shead h2{margin:0;font-size:15px}
+.ab{margin-inline-start:auto}
+.tabs{display:flex;gap:4px;padding-inline:12px;border-bottom:1px solid var(--line)}
+.tab{all:unset;cursor:pointer;padding:8px 10px;color:var(--muted);border-bottom:2px solid transparent}
+.tab.on{color:var(--text);border-color:var(--acc)}
+.tab.soon{opacity:.45;cursor:default}
+.pane{padding:14px 16px;display:none;flex-direction:column;gap:14px;overflow:auto}
+.pane.on{display:flex}
+.ctl label{display:flex;justify-content:space-between;margin-bottom:6px}
+.ctl label em{font-style:normal;color:var(--muted)}
+.range{height:6px;border-radius:3px;background:var(--panel2);position:relative}
+.range i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:3px;background:var(--acc)}
+.seg{display:flex;background:var(--panel2);border-radius:9px;padding:3px;gap:3px}
+.seg span{flex:1;text-align:center;padding:6px 0;border-radius:7px;color:var(--muted);cursor:pointer}
+.seg span.on{background:var(--acc);color:#121316;font-weight:650}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+.chip.on{border-color:var(--acc);color:var(--acc)}
+.adv{color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.sel{appearance:none}
+.dd{padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:flex;justify-content:space-between}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat div{background:var(--panel2);border-radius:9px;padding:8px 10px}
+.stat small{display:block;color:var(--muted);font-size:10.5px}
+.note{font-size:11px;color:var(--muted);background:var(--panel2);border-radius:9px;padding:9px 10px;border:1px dashed var(--line)}
+.legend{position:fixed;bottom:10px;inset-inline-start:80px;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo">HD</div>
+    <div class="pill acc">Perfil: <b>Competitive FPS</b> ▾</div>
+    <div class="pill"><span class="dot"></span><b>Motor conectado</b></div>
+    <div class="pill">🎧 <b>HyperX Cloud Stinger</b> ▾</div>
+    <div class="spacer"></div>
+    <div class="pill mutedtxt">Juego 8 ms · Mic 26 ms · 0 cortes</div>
+    <div class="pill mutedtxt" title="Disponible cuando exista el módulo de clips">⏺ Clips · Próximamente</div>
+  </header>
+
+  <nav class="nav">
+    <button class="on"><span>🎚</span>Mixer</button>
+    <button><span>🎬</span>Clips</button>
+    <button><span>🔀</span>Rutas</button>
+    <div class="spacer"></div>
+    <button><span>⚙</span>Ajustes</button>
+  </nav>
+
+  <main class="main">
+    <div class="mhead"><h1>Mixer</h1><span class="mutedtxt">Toca un canal para ver sus opciones</span></div>
+    <section class="strips" id="strips">
+      <div class="strip" data-ch="game">
+        <div class="ico">🎮</div><div class="name">JUEGO</div><div class="src g">CABLE-A</div>
+        <div class="fadwrap"><div class="meter"><i style="height:62%"></i></div><div class="meter"><i style="height:58%"></i></div><div class="fader"><b style="bottom:64%"></b></div></div>
+        <div class="db">0.0 dB</div>
+        <div class="btns"><button class="b">🔇</button><button class="b on">FX</button></div>
+        <div class="out">▸ HyperX Cloud</div>
+      </div>
+      <div class="strip sel" data-ch="mic">
+        <div class="ico">🎤</div><div class="name">MICRÓFONO</div><div class="src m">JBL Quantum</div>
+        <div class="fadwrap"><div class="meter"><i style="height:44%"></i></div><div class="fader"><b style="bottom:64%"></b></div></div>
+        <div class="db">0.0 dB</div>
+        <div class="btns"><button class="b">🔇</button><button class="b on">FX</button></div>
+        <div class="out">▸ CABLE (Discord)</div>
+      </div>
+      <div class="strip soon"><span class="soonTag">Próximamente</span>
+        <div class="ico">💬</div><div class="name">CHAT</div><div class="src c">Discord · CABLE-B</div>
+        <div class="fadwrap"><div class="meter"></div><div class="fader"><b style="bottom:64%"></b></div></div>
+        <div class="db">—</div><div class="btns"><button class="b" disabled>🔇</button></div><div class="out">—</div>
+      </div>
+      <div class="strip soon"><span class="soonTag">Próximamente</span>
+        <div class="ico">🎵</div><div class="name">MÚSICA</div><div class="src">Spotify</div>
+        <div class="fadwrap"><div class="meter"></div><div class="fader"><b style="bottom:64%"></b></div></div>
+        <div class="db">—</div><div class="btns"><button class="b" disabled>🔇</button></div><div class="out">—</div>
+      </div>
+      <div class="strip soon"><span class="soonTag">Próximamente</span>
+        <div class="ico">🌐</div><div class="name">NAVEGADOR</div><div class="src">Edge · Chrome</div>
+        <div class="fadwrap"><div class="meter"></div><div class="fader"><b style="bottom:64%"></b></div></div>
+        <div class="db">—</div><div class="btns"><button class="b" disabled>🔇</button></div><div class="out">—</div>
+      </div>
+      <div class="strip soon"><span class="soonTag">Próximamente</span>
+        <div class="ico">🔔</div><div class="name">SISTEMA</div><div class="src">Windows</div>
+        <div class="fadwrap"><div class="meter"></div><div class="fader"><b style="bottom:64%"></b></div></div>
+        <div class="db">—</div><div class="btns"><button class="b" disabled>🔇</button></div><div class="out">—</div>
+      </div>
+      <div class="strip soon master"><span class="soonTag">Próximamente</span>
+        <div class="ico">🔊</div><div class="name">MASTER</div><div class="src">Suma</div>
+        <div class="fadwrap"><div class="meter"></div><div class="meter"></div><div class="fader"><b style="bottom:64%"></b></div></div>
+        <div class="db">—</div><div class="btns"><button class="b" disabled>🔇</button></div><div class="out">—</div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="side">
+    <!-- Panel MICRÓFONO -->
+    <div id="p-mic">
+      <div class="shead"><span class="ico">🎤</span><h2>Micrófono</h2><button class="b ab">A/B</button></div>
+      <div class="tabs">
+        <button class="tab on" data-t="m1">Limpieza</button><button class="tab" data-t="m2">Tono</button><button class="tab" data-t="m3">Nivel</button><button class="tab" data-t="m4">Dispositivo</button>
+      </div>
+      <div class="pane on" id="m1">
+        <div class="ctl"><label>Quitar ruido</label>
+          <div class="seg"><span>Apagado</span><span class="on">Normal</span><span>Máximo</span></div></div>
+        <div class="ctl"><label>Sensibilidad de la puerta <em>Media</em></label><div class="range"><i style="width:50%"></i></div></div>
+        <div class="note">Activo ahora: <b>RNNoise (Normal)</b>. Si «Máximo» no carga, aquí se indica el modo real.</div>
+        <div class="adv">▸ Avanzado (umbral, ataque, liberación, límite DFN3)</div>
+      </div>
+      <div class="pane" id="m2">
+        <div class="chips"><span class="chip on">Natural</span><span class="chip">Voz cálida</span><span class="chip">Radio</span><span class="chip">Clara</span></div>
+        <div class="adv">▸ Avanzado (EQ paramétrico)</div>
+      </div>
+      <div class="pane" id="m3">
+        <div class="ctl"><label>Volumen automático (AGC2) <em>Encendido</em></label></div>
+        <div class="ctl"><label>Evitar picos <em>70 %</em></label><div class="range"><i style="width:70%"></i></div></div>
+        <div class="adv">▸ Avanzado (compresor: umbral, ratio, ataque, liberación)</div>
+      </div>
+      <div class="pane" id="m4">
+        <div class="ctl"><label>Entrada</label><div class="dd">JBL Quantum Stream <span>▾</span></div></div>
+        <div class="ctl"><label>Enviar a</label><div class="dd">CABLE Input (Discord / OBS) <span>▾</span></div></div>
+        <button class="b">🎧 Escucharme</button>
+        <div class="stat"><div><small>Latencia p50</small>25.7 ms</div><div><small>Latencia p95</small>30.4 ms</div></div>
+      </div>
+    </div>
+    <!-- Panel JUEGO -->
+    <div id="p-game" hidden>
+      <div class="shead"><span class="ico">🎮</span><h2>Juego</h2><button class="b ab">A/B</button></div>
+      <div class="tabs">
+        <button class="tab on" data-t="g1">Sonido</button><button class="tab soon" title="Steam Audio — Próximamente">Espacial</button><button class="tab" data-t="g3">Salida</button>
+      </div>
+      <div class="pane on" id="g1">
+        <div class="chips"><span class="chip on">Competitive FPS</span><span class="chip">Immersive</span><span class="chip">Music Flat</span></div>
+        <div class="ctl"><label>Pasos <em>50</em></label><div class="range"><i style="width:50%"></i></div></div>
+        <div class="ctl"><label>Claridad <em>40</em></label><div class="range"><i style="width:40%"></i></div></div>
+        <div class="ctl"><label>Graves <em>30</em></label><div class="range"><i style="width:30%"></i></div></div>
+        <div class="ctl"><label>Disparos <em>60</em></label><div class="range"><i style="width:60%"></i></div></div>
+        <div class="ctl"><label>Sustos <em>50</em></label><div class="range"><i style="width:50%"></i></div></div>
+        <div class="adv">▸ Avanzado (EQ, compresor multibanda)</div>
+      </div>
+      <div class="pane" id="g3">
+        <div class="ctl"><label>Entrada</label><div class="dd">CABLE-A Output <span>▾</span></div></div>
+        <div class="ctl"><label>Salida</label><div class="dd">HyperX Cloud Stinger Core 7.1 <span>▾</span></div></div>
+        <div class="stat"><div><small>Latencia p50</small>8.4 ms</div><div><small>Cortes</small>0</div></div>
+      </div>
+    </div>
+  </aside>
+</div>
+<div class="legend">Maqueta de referencia (valores de ejemplo). Toca JUEGO o MICRÓFONO.</div>
+<script>
+document.querySelectorAll('.strip:not(.soon)').forEach(function(s){
+  s.addEventListener('click',function(){
+    document.querySelectorAll('.strip').forEach(function(x){x.classList.remove('sel')});
+    s.classList.add('sel');
+    var g=s.dataset.ch==='game';
+    document.getElementById('p-game').hidden=!g;
+    document.getElementById('p-mic').hidden=g;
+  });
+});
+document.querySelectorAll('.tab[data-t]').forEach(function(t){
+  t.addEventListener('click',function(){
+    var box=t.closest('aside > div');
+    box.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+    box.querySelectorAll('.pane').forEach(function(x){x.classList.remove('on')});
+    t.classList.add('on'); document.getElementById(t.dataset.t).classList.add('on');
+  });
+});
+document.querySelectorAll('.seg').forEach(function(seg){
+  seg.querySelectorAll('span').forEach(function(sp){
+    sp.addEventListener('click',function(){seg.querySelectorAll('span').forEach(function(x){x.classList.remove('on')});sp.classList.add('on')});
+  });
+});
+</script>
+</body>
+</html>

@@ -118,16 +118,23 @@ public sealed class VoiceViewModel : ViewModelBase
         private set
         {
             if (SetProperty(ref _cleanState, value))
+            {
                 OnPropertyChanged(nameof(CleanStateDisplay));
+                OnPropertyChanged(nameof(IsStandardCleanActive));
+                OnPropertyChanged(nameof(IsMaxCleanActive));
+            }
         }
     }
 
+    public bool IsStandardCleanActive => _cleanState == MicCleanState.Standard || _cleanState == MicCleanState.Failed;
+    public bool IsMaxCleanActive => _cleanState == MicCleanState.Max || _cleanState == MicCleanState.Loading;
+
     public string CleanStateDisplay => _cleanState switch
     {
-        MicCleanState.Loading => "Cargando modelo DFN3…",
-        MicCleanState.Max => "Máxima (DeepFilterNet3) activa",
-        MicCleanState.Failed => "Error al cargar DFN3 (usando Estándar)",
-        _ => "Estándar (RNNoise) activa"
+        MicCleanState.Loading => "Cargando limpieza máxima…",
+        MicCleanState.Max => "Limpieza máxima activa",
+        MicCleanState.Failed => "Error al cargar limpieza máxima (usando normal)",
+        _ => "Limpieza normal activa"
     };
 
     private string _cleanError = "";

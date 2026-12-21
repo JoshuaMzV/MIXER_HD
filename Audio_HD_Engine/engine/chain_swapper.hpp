@@ -50,7 +50,9 @@ public:
     }
 
     // Llamado SOLO desde el hilo de audio: cero allocs, cero mutex, cero delete.
-    void process(float* stereo, unsigned frames, bool bypass, float trimDb, float footsteps) noexcept {
+    void process(float* stereo, unsigned frames, bool bypass, float trimDb, float footsteps,
+                 float bass = 0.0f, float clarity = 0.0f,
+                 float gunshots = 0.0f, float jumpscare = 0.0f) noexcept {
         if (Chain* next = pending_.exchange(nullptr, std::memory_order_acq_rel)) {
             if (fadingOut_ == nullptr) {
                 fadingOut_ = active_;
@@ -65,12 +67,20 @@ public:
         active_->setBypass(bypass);
         active_->setTrim(trimDb);
         active_->setFootsteps(footsteps);
+        active_->setBass(bass);
+        active_->setClarity(clarity);
+        active_->setGunshots(gunshots);
+        active_->setJumpscare(jumpscare);
 
         if (fadingOut_ != nullptr && frames * 2 <= temp_.size()) {
             std::copy_n(stereo, frames * 2, temp_.data());
             fadingOut_->setBypass(bypass);
             fadingOut_->setTrim(trimDb);
             fadingOut_->setFootsteps(footsteps);
+            fadingOut_->setBass(bass);
+            fadingOut_->setClarity(clarity);
+            fadingOut_->setGunshots(gunshots);
+            fadingOut_->setJumpscare(jumpscare);
             fadingOut_->process(temp_.data(), temp_.data(), frames);
             active_->process(stereo, stereo, frames);
 

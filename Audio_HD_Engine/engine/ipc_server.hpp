@@ -154,6 +154,10 @@ struct EngineIpcState {
     std::atomic<float> micDfnCpuPct{0.0f};
     std::atomic<float> gameTrimDb{0.0f};
     std::atomic<float> gameFootsteps{50.0f};
+    std::atomic<float> gameBass{0.0f};
+    std::atomic<float> gameClarity{0.0f};
+    std::atomic<float> gameGunshots{0.0f};
+    std::atomic<float> gameJumpscare{0.0f};
     std::atomic<float> micTrimDb{0.0f};
     std::atomic<float> micThresholdDb{-42.0f};
     std::atomic<float> micGateHoldMs{120.0f};
@@ -535,6 +539,10 @@ inline std::string handleIpcCommand(std::string_view request, EngineIpcState& st
            << ",\"latency_mode\":\"" << json::escape(mode) << "\""
            << ",\"game_trim_db\":" << state.gameTrimDb.load()
            << ",\"game_footsteps\":" << state.gameFootsteps.load()
+           << ",\"game_bass\":" << state.gameBass.load()
+           << ",\"game_clarity\":" << state.gameClarity.load()
+           << ",\"game_gunshots\":" << state.gameGunshots.load()
+           << ",\"game_jumpscare\":" << state.gameJumpscare.load()
            << ",\"mic_trim_db\":" << state.micTrimDb.load()
            << ",\"mic_threshold_db\":" << state.micThresholdDb.load()
            << ",\"mic_gate_hold_ms\":" << state.micGateHoldMs.load()
@@ -873,6 +881,18 @@ inline std::string handleIpcCommand(std::string_view request, EngineIpcState& st
                 } else if (name == "footsteps") {
                     if (val < 0.0 || val > 100.0) return "{\"version\":1,\"ok\":false,\"error\":\"invalid_value\"}\n";
                     state.gameFootsteps.store(static_cast<float>(val));
+                } else if (name == "bass") {
+                    if (val < 0.0 || val > 100.0) return "{\"version\":1,\"ok\":false,\"error\":\"invalid_value\"}\n";
+                    state.gameBass.store(static_cast<float>(val));
+                } else if (name == "clarity") {
+                    if (val < 0.0 || val > 100.0) return "{\"version\":1,\"ok\":false,\"error\":\"invalid_value\"}\n";
+                    state.gameClarity.store(static_cast<float>(val));
+                } else if (name == "gunshots") {
+                    if (val < 0.0 || val > 100.0) return "{\"version\":1,\"ok\":false,\"error\":\"invalid_value\"}\n";
+                    state.gameGunshots.store(static_cast<float>(val));
+                } else if (name == "jumpscare") {
+                    if (val < 0.0 || val > 100.0) return "{\"version\":1,\"ok\":false,\"error\":\"invalid_value\"}\n";
+                    state.gameJumpscare.store(static_cast<float>(val));
                 } else {
                     return "{\"version\":1,\"ok\":false,\"error\":\"unknown_param\"}\n";
                 }

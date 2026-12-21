@@ -107,7 +107,17 @@ Chain::Chain(double rate, unsigned channels, const ChainSettings& settings, Peak
       limiter_(rate, channels, settings.kind == ChainKind::game ? 1.5f : 1.0f, -1, backend),
       inputMeter_(rate, channels), effectMeter_(rate, channels), outputMeter_(rate, channels),
       trim_(rate, 20, dbToGain(std::clamp(settings.trimDb, -12.0f, 12.0f))),
-      matchGain_(rate, 250, 1), transientGain_(dbToGain(settings.transientDb) - 1),
+      matchGain_(rate, 250, 1),
+      bassSmoother_(rate, 20, std::clamp(settings.bass, 0.0f, 100.0f) / 100.0f),
+      claritySmoother_(rate, 20, std::clamp(settings.clarity, 0.0f, 100.0f) / 100.0f),
+      gunshotAmount_(std::clamp(settings.gunshots, 0.0f, 100.0f) / 100.0f),
+      gunshotAttack_(static_cast<float>(-std::expm1(-1.0 / (rate * 0.001)))),
+      gunshotRelease_(static_cast<float>(-std::expm1(-1.0 / (rate * 0.090)))),
+      jumpscareAmount_(std::clamp(settings.jumpscare, 0.0f, 100.0f) / 100.0f),
+      jumpscareAttack_(static_cast<float>(-std::expm1(-1.0 / (rate * 0.0005)))),
+      jumpscareRelease_(static_cast<float>(-std::expm1(-1.0 / (rate * 0.120)))),
+      jumpscareHoldFrames_(static_cast<unsigned>(std::round(rate * 0.020))),
+      transientGain_(dbToGain(settings.transientDb) - 1),
       fastCoefficient_(static_cast<float>(-std::expm1(-1 / (rate * 0.002)))),
       slowCoefficient_(static_cast<float>(-std::expm1(-1 / (rate * 0.040)))) {
     dryDelay_.resize(static_cast<std::size_t>(latencyFrames()) * channels);
@@ -132,6 +142,25 @@ Chain::Chain(double rate, unsigned channels, const ChainSettings& settings, Peak
             filters_[filterCount_++] = StereoBiquad(coefficients);
         }
     }
+    for (int idx = 0; idx <= 100; ++idx) {
+        const double k = static_cast<double>(idx) / 100.0;
+        bassLowShelfTable_[idx] = BiquadCoefficients::design({FilterType::lowShelf, 60.0, 0.7071067811865476, -12.0 * k}, rate);
+        bassMudPeakTable_[idx] = BiquadCoefficients::design({FilterType::peak, 400.0, 1.1, -4.5 * k}, rate);
+        clarityLowPeakTable_[idx] = BiquadCoefficients::design({FilterType::peak, 1000.0, 1.2, 2.5 * k}, rate);
+        clarityHighPeakTable_[idx] = BiquadCoefficients::design({FilterType::peak, 4000.0, 1.6, 4.5 * k}, rate);
+    }
+    bassIndex_ = std::clamp(static_cast<int>(std::lround(settings.bass)), 0, 100);
+    clarityIndex_ = std::clamp(static_cast<int>(std::lround(settings.clarity)), 0, 100);
+    bassLowShelf_.setCoefficients(bassLowShelfTable_[bassIndex_]);
+    bassMudPeak_.setCoefficients(bassMudPeakTable_[bassIndex_]);
+    clarityLowPeak_.setCoefficients(clarityLowPeakTable_[clarityIndex_]);
+    clarityHighPeak_.setCoefficients(clarityHighPeakTable_[clarityIndex_]);
+    gunshotDetect_ = Biquad(BiquadCoefficients::design({FilterType::bandPass, 6000.0, 1.8, 0.0}, rate));
+    for (int idx = 0; idx <= 100; ++idx) {
+        const double cutDb = -6.0 * (static_cast<double>(idx) / 100.0);
+        gunshotTable_[idx] = BiquadCoefficients::design({FilterType::peak, 6000.0, 1.8, cutDb}, rate);
+    }
+    gunshotFilter_.setCoefficients(gunshotTable_[0]);
     const double upper = limitedFrequency(4000, rate);
     for (unsigned channel = 0; channel < channels_; ++channel) {
         lower_[channel] = Crossover(rate, 200);
@@ -163,13 +192,78 @@ void Chain::setFootsteps(float percent) noexcept {
     if (std::isfinite(percent)) dynamicEq_.setAmount(percent / 100);
 }
 
+void Chain::setBass(float percent) noexcept {
+    if (std::isfinite(percent)) bassSmoother_.setTarget(std::clamp(percent, 0.0f, 100.0f) / 100.0f);
+}
+
+void Chain::setClarity(float percent) noexcept {
+    if (std::isfinite(percent)) claritySmoother_.setTarget(std::clamp(percent, 0.0f, 100.0f) / 100.0f);
+}
+
+void Chain::setGunshots(float percent) noexcept {
+    if (std::isfinite(percent)) gunshotAmount_ = std::clamp(percent, 0.0f, 100.0f) / 100.0f;
+}
+
+void Chain::setJumpscare(float percent) noexcept {
+    if (std::isfinite(percent)) jumpscareAmount_ = std::clamp(percent, 0.0f, 100.0f) / 100.0f;
+}
+
 unsigned Chain::latencyFrames() const noexcept {
     return (settings_.gate ? gate_.latencyFrames() : 0) +
         (settings_.limiter ? limiter_.latencyFrames() : 0);
 }
 
 void Chain::processGame(float* frame) noexcept {
+    const float bassVal = bassSmoother_.next();
+    const float clarityVal = claritySmoother_.next();
+    if ((toneSubblockCounter_++ & 31u) == 0u) {
+        const int newBassIdx = std::clamp(static_cast<int>(std::lround(bassVal * 100.0f)), 0, 100);
+        if (newBassIdx != bassIndex_) {
+            bassIndex_ = newBassIdx;
+            bassLowShelf_.setCoefficients(bassLowShelfTable_[bassIndex_]);
+            bassMudPeak_.setCoefficients(bassMudPeakTable_[bassIndex_]);
+        }
+        const int newClarityIdx = std::clamp(static_cast<int>(std::lround(clarityVal * 100.0f)), 0, 100);
+        if (newClarityIdx != clarityIndex_) {
+            clarityIndex_ = newClarityIdx;
+            clarityLowPeak_.setCoefficients(clarityLowPeakTable_[clarityIndex_]);
+            clarityHighPeak_.setCoefficients(clarityHighPeakTable_[clarityIndex_]);
+        }
+    }
+    if (bassIndex_ > 0 || clarityIndex_ > 0) {
+        auto s = _mm_setr_pd(frame[0], frame[1]);
+        if (bassIndex_ > 0) s = bassMudPeak_.process(bassLowShelf_.process(s));
+        if (clarityIndex_ > 0) s = clarityHighPeak_.process(clarityLowPeak_.process(s));
+        const auto out = _mm_cvtpd_ps(s);
+        frame[0] = _mm_cvtss_f32(out);
+        frame[1] = _mm_cvtss_f32(_mm_shuffle_ps(out, out, 0x55));
+    }
     dynamicEq_.process(frame);
+    // M1.2: gunshots (6 kHz dynamic band) antes del multibanda
+    if (gunshotAmount_ > 0.0f || gunshotIndex_ > 0) {
+        const double mono = (channels_ == 2) ? (0.5 * (frame[0] + frame[1])) : static_cast<double>(frame[0]);
+        const float bp = static_cast<float>(std::abs(gunshotDetect_.process(mono)));
+        gunshotEnv_ += (bp > gunshotEnv_ ? gunshotAttack_ : gunshotRelease_) * (bp - gunshotEnv_);
+        if ((gunshotCounter_++ & 31u) == 0u) {
+            int newIdx = 0;
+            if (gunshotAmount_ > 0.0f && gunshotEnv_ > 1e-6f) {
+                const float levelDb = 20.0f * std::log10(gunshotEnv_);
+                const float overDb = std::max(0.0f, levelDb - (-24.0f));
+                const float maxCutDb = 6.0f * gunshotAmount_;
+                const float cutDb = std::min(maxCutDb, overDb * 0.75f); // ratio 4:1 -> slope 3/4
+                newIdx = std::clamp(static_cast<int>(std::lround((cutDb / 6.0f) * 100.0f)), 0, 100);
+            }
+            if (newIdx != gunshotIndex_) {
+                gunshotIndex_ = newIdx;
+                gunshotFilter_.setCoefficients(gunshotTable_[gunshotIndex_]);
+            }
+        }
+        if (gunshotIndex_ > 0) {
+            const auto out = _mm_cvtpd_ps(gunshotFilter_.process(_mm_setr_pd(frame[0], frame[1])));
+            frame[0] = _mm_cvtss_f32(out);
+            frame[1] = _mm_cvtss_f32(_mm_shuffle_ps(out, out, 0x55));
+        }
+    }
     if (settings_.multiband) {
         std::array<std::array<float, 3>, 2> split{};
         std::array<float, 3> power{};
@@ -199,6 +293,33 @@ void Chain::processGame(float* frame) noexcept {
         const auto right = static_cast<float>(crossfeedFilter_[1].process(frame[1]));
         frame[0] += settings_.crossfeed * (right - left);
         frame[1] += settings_.crossfeed * (left - right);
+    }
+    // M1.2: jumpscare (control de transitorios de banda ancha) después del multibanda y antes del limitador
+    if (jumpscareAmount_ > 0.0f || jumpscareGain_ < 0.9999f) {
+        const float peak = (channels_ == 2) ? std::max(std::abs(frame[0]), std::abs(frame[1])) : std::abs(frame[0]);
+        if (peak >= jumpscareEnv_) {
+            jumpscareEnv_ += jumpscareAttack_ * (peak - jumpscareEnv_);
+            jumpscareHold_ = jumpscareHoldFrames_;
+        } else if (jumpscareHold_ > 0) {
+            --jumpscareHold_;
+        } else {
+            jumpscareEnv_ += jumpscareRelease_ * (peak - jumpscareEnv_);
+        }
+        if ((jumpscareCounter_++ & 15u) == 0u) {
+            float targetGain = 1.0f;
+            if (jumpscareAmount_ > 0.0f && jumpscareEnv_ > 1e-6f) {
+                const float threshDb = -6.0f - 12.0f * jumpscareAmount_; // 1..100 -> -6..-18 dBFS
+                const float levelDb = 20.0f * std::log10(jumpscareEnv_);
+                if (levelDb > threshDb) {
+                    const float grDb = std::min(9.0f, (levelDb - threshDb) * 0.75f); // ratio 4:1, máx 9 dB
+                    targetGain = dbToGain(-grDb);
+                }
+            }
+            jumpscareGainStep_ = (targetGain - jumpscareGain_) * (1.0f / 16.0f);
+        }
+        jumpscareGain_ = std::clamp(jumpscareGain_ + jumpscareGainStep_, 0.0f, 1.0f);
+        frame[0] *= jumpscareGain_;
+        if (channels_ == 2) frame[1] *= jumpscareGain_;
     }
 }
 

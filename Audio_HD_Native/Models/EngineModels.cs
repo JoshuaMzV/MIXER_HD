@@ -95,7 +95,11 @@ public sealed record ConfirmedEngineState(
     uint PhysicalCpuCores,
     RouteStatusModel GameRoute,
     RouteStatusModel MicRoute,
-    DateTime TimestampUtc)
+    DateTime TimestampUtc,
+    float GameBass = 0f,
+    float GameClarity = 0f,
+    float GameGunshots = 0f,
+    float GameJumpscare = 0f)
 {
     public static ConfirmedEngineState Disconnected { get; } = new(
         false, false, "competitive-fps", "stable", false, false,

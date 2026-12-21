@@ -200,6 +200,7 @@ struct ChainSettings {
     bool gate = false, compressor = false, limiter = true;
     float gateThresholdDb = -45;
     CompressorSettings voice{};
+    float bass = 0, clarity = 0, gunshots = 0, jumpscare = 0;
 };
 
 class Chain {
@@ -210,6 +211,10 @@ public:
     void setBypass(bool enabled) noexcept;
     void setTrim(float db) noexcept;
     void setFootsteps(float percent) noexcept;
+    void setBass(float percent) noexcept;
+    void setClarity(float percent) noexcept;
+    void setGunshots(float percent) noexcept;
+    void setJumpscare(float percent) noexcept;
     [[nodiscard]] unsigned latencyFrames() const noexcept;
     [[nodiscard]] float outputLufs() const noexcept { return outputMeter_.integratedLufs(); }
 
@@ -228,6 +233,13 @@ private:
             z2 = _mm_sub_pd(_mm_mul_pd(b2, sample), _mm_mul_pd(a2, result));
             return result;
         }
+        void setCoefficients(BiquadCoefficients settings) noexcept {
+            b0 = _mm_set1_pd(settings.b0);
+            b1 = _mm_set1_pd(settings.b1);
+            b2 = _mm_set1_pd(settings.b2);
+            a1 = _mm_set1_pd(settings.a1);
+            a2 = _mm_set1_pd(settings.a2);
+        }
         __m128d b0, b1, b2, a1, a2;
         __m128d z1 = _mm_setzero_pd(), z2 = _mm_setzero_pd();
     };
@@ -242,6 +254,23 @@ private:
     float correlationSpeed_;
     float dryPower_ = 0, wetPower_ = 0, crossPower_ = 0;
     std::array<StereoBiquad, 40> filters_;
+    StereoBiquad bassLowShelf_, bassMudPeak_, clarityLowPeak_, clarityHighPeak_;
+    std::array<BiquadCoefficients, 101> bassLowShelfTable_{}, bassMudPeakTable_{};
+    std::array<BiquadCoefficients, 101> clarityLowPeakTable_{}, clarityHighPeakTable_{};
+    int bassIndex_ = 0, clarityIndex_ = 0;
+    unsigned toneSubblockCounter_ = 0;
+    // M1.2 gunshots (6 kHz dynamic band)
+    Biquad gunshotDetect_;
+    StereoBiquad gunshotFilter_;
+    std::array<BiquadCoefficients, 101> gunshotTable_{};
+    float gunshotAmount_ = 0.0f, gunshotEnv_ = 0.0f, gunshotAttack_, gunshotRelease_;
+    int gunshotIndex_ = 0;
+    unsigned gunshotCounter_ = 0;
+    // M1.2 jumpscare (broadband transient control before limiter)
+    float jumpscareAmount_ = 0.0f, jumpscareEnv_ = 0.0f;
+    float jumpscareAttack_, jumpscareRelease_;
+    unsigned jumpscareHoldFrames_ = 0, jumpscareHold_ = 0, jumpscareCounter_ = 0;
+    float jumpscareGain_ = 1.0f, jumpscareGainStep_ = 0.0f;
     std::array<Crossover, 2> lower_, upper_;
     std::array<Biquad, 2> alignment_, crossfeedFilter_;
     std::array<Compressor, 3> bands_;
@@ -250,7 +279,7 @@ private:
     DynamicEq dynamicEq_;
     Limiter limiter_;
     LoudnessMeter inputMeter_, effectMeter_, outputMeter_;
-    ParamSmoother trim_, matchGain_;
+    ParamSmoother trim_, matchGain_, bassSmoother_, claritySmoother_;
     float transientGain_, fastCoefficient_, slowCoefficient_, fastEnvelope_ = 0, slowEnvelope_ = 0;
     unsigned matchedUpdates_ = 0;
 };
