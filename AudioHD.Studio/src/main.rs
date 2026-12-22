@@ -286,6 +286,8 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
         return Err(msg);
     }
     let comp = compositor::GpuCompositor::new(&d3d_dev, out_w, out_h)?;
+    let mut gpu_timer = compositor::GpuTimer::new(&d3d_dev)?;
+    let mut comp_gpu_ms: Vec<f64> = Vec::with_capacity(300);
     log_studio(&format!(
         "Studio S1.1 iniciado: {src_w}x{src_h} -> {out_w}x{out_h} @{fps}fps path=compositor out={out_path} secs={secs}"
     ));
@@ -387,15 +389,36 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
                     srv_opt.ok_or(())
                 } {
                     let tc0 = Instant::now();
+                    gpu_timer.begin(&_d3d_ctx);
                     comp.begin_frame(&_d3d_ctx);
-                    comp.draw_quad(&_d3d_ctx, Some(&in_srv), 0.0, 0.0, out_w as f32, out_h as f32, [1.0, 1.0, 1.0, 1.0]);
-                    comp.draw_quad(&_d3d_ctx, Some(&logo_srv), 24.0, 24.0, 64.0, 64.0, [1.0, 1.0, 1.0, 1.0]);
-                    comp.draw_quad(&_d3d_ctx, Some(&bar_srv), 100.0, 34.0, 320.0, 44.0, [1.0, 1.0, 1.0, 1.0]);
+                    let elapsed_s = start.elapsed().as_secs_f64();
+                    let block = (elapsed_s / 10.0) as u64;
+                    let in_scene_b = (block % 2) == 1;
+                    let block_t = elapsed_s - (block as f64 * 10.0);
+                    let fade_alpha = if block > 0 && (block % 2 == 1) && block_t < 0.3 {
+                        (block_t / 0.3) as f32
+                    } else {
+                        1.0
+                    };
+                    if !in_scene_b {
+                        comp.draw_quad(&_d3d_ctx, Some(&in_srv), 0.0, 0.0, out_w as f32, out_h as f32, [1.0, 1.0, 1.0, 1.0]);
+                        comp.draw_quad(&_d3d_ctx, Some(&logo_srv), 24.0, 24.0, 64.0, 64.0, [1.0, 1.0, 1.0, 1.0]);
+                        comp.draw_quad(&_d3d_ctx, Some(&bar_srv), 100.0, 34.0, 320.0, 44.0, [1.0, 1.0, 1.0, 1.0]);
+                        layers_drawn = 3;
+                    } else {
+                        // Escena B: fondo sólido + ventana/monitor con fade 300 ms en GPU
+                        comp.draw_quad(&_d3d_ctx, None, 0.0, 0.0, out_w as f32, out_h as f32, [0.08, 0.09, 0.12, 1.0]);
+                        comp.draw_quad(&_d3d_ctx, Some(&in_srv), 160.0, 90.0, (out_w - 320) as f32, (out_h - 180) as f32, [1.0, 1.0, 1.0, fade_alpha]);
+                        comp.draw_quad(&_d3d_ctx, Some(&bar_srv), 160.0, 34.0, 320.0, 44.0, [1.0, 1.0, 1.0, fade_alpha]);
+                        layers_drawn = 3;
+                    }
                     unsafe {
                         _d3d_ctx.CopySubresourceRegion(&out_tex, out_idx, 0, 0, 0, &comp.canvas_tex, 0, None);
                     }
+                    if let Some(gms) = gpu_timer.end_and_try_read(&_d3d_ctx) {
+                        comp_gpu_ms.push(gms);
+                    }
                     comp_times_ms.push(tc0.elapsed().as_secs_f64() * 1000.0);
-                    layers_drawn = 3;
 
                     let te0 = Instant::now();
                     let s_rc = unsafe { studio_enc_send_frame(enc, frame_idx as i64) };
@@ -422,11 +445,15 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
             let cur_cpu = get_process_cpu_time_100ns();
             let cpu_pct = ((cur_cpu.saturating_sub(last_cpu)) as f64 / 50_000_000.0) * 100.0;
             last_cpu = cur_cpu;
+            comp_gpu_ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let gp50 = comp_gpu_ms.get(comp_gpu_ms.len() / 2).copied().unwrap_or(0.0);
+            let gp99 = comp_gpu_ms.get((comp_gpu_ms.len() * 99) / 100).copied().unwrap_or(0.0);
             let actual_fps = frame_idx as f64 / start.elapsed().as_secs_f64();
             log_studio(&format!(
-                "path=compositor layers_drawn={layers_drawn} fps={actual_fps:.2} dropped={dropped} comp_p50_ms={cp50:.2} comp_p99_ms={cp99:.2} enc_p50_ms={ep50:.2} enc_p99_ms={ep99:.2} cpu_pct={cpu_pct:.2} ram_mb={:.1}",
+                "path=compositor layers_drawn={layers_drawn} fps={actual_fps:.2} dropped={dropped} comp_p50_ms={cp50:.2} comp_p99_ms={cp99:.2} comp_gpu_p50={gp50:.2} comp_gpu_p99={gp99:.2} enc_p50_ms={ep50:.2} enc_p99_ms={ep99:.2} cpu_pct={cpu_pct:.2} ram_mb={:.1}",
                 get_ram_mb()
             ));
+            comp_gpu_ms.clear();
             comp_times_ms.clear();
             enc_times_ms.clear();
             last_log = Instant::now();

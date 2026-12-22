@@ -4,12 +4,14 @@ use windows::Win32::Graphics::Direct3D::Fxc::D3DCompile;
 use windows::Win32::Graphics::Direct3D::{ID3DBlob, D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP};
 use windows::Win32::Graphics::Direct3D11::{
     ID3D11BlendState, ID3D11Buffer, ID3D11Device, ID3D11DeviceContext, ID3D11PixelShader,
-    ID3D11RenderTargetView, ID3D11SamplerState, ID3D11ShaderResourceView, ID3D11Texture2D,
-    ID3D11VertexShader, D3D11_BIND_CONSTANT_BUFFER, D3D11_BIND_RENDER_TARGET,
-    D3D11_BIND_SHADER_RESOURCE, D3D11_BLEND_DESC, D3D11_BLEND_INV_SRC_ALPHA, D3D11_BLEND_ONE,
-    D3D11_BLEND_OP_ADD, D3D11_BUFFER_DESC, D3D11_COLOR_WRITE_ENABLE_ALL,
-    D3D11_COMPARISON_NEVER, D3D11_CPU_ACCESS_WRITE, D3D11_FILTER_MIN_MAG_MIP_LINEAR,
-    D3D11_MAPPED_SUBRESOURCE, D3D11_MAP_WRITE_DISCARD, D3D11_RENDER_TARGET_BLEND_DESC,
+    ID3D11Query, ID3D11RenderTargetView, ID3D11SamplerState, ID3D11ShaderResourceView,
+    ID3D11Texture2D, ID3D11VertexShader, D3D11_ASYNC_GETDATA_DONOTFLUSH,
+    D3D11_BIND_CONSTANT_BUFFER, D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE,
+    D3D11_BLEND_DESC, D3D11_BLEND_INV_SRC_ALPHA, D3D11_BLEND_ONE, D3D11_BLEND_OP_ADD,
+    D3D11_BUFFER_DESC, D3D11_COLOR_WRITE_ENABLE_ALL, D3D11_COMPARISON_NEVER,
+    D3D11_CPU_ACCESS_WRITE, D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_MAPPED_SUBRESOURCE,
+    D3D11_MAP_WRITE_DISCARD, D3D11_QUERY_DESC, D3D11_QUERY_DATA_TIMESTAMP_DISJOINT,
+    D3D11_QUERY_TIMESTAMP, D3D11_QUERY_TIMESTAMP_DISJOINT, D3D11_RENDER_TARGET_BLEND_DESC,
     D3D11_SAMPLER_DESC, D3D11_SUBRESOURCE_DATA, D3D11_TEXTURE2D_DESC, D3D11_TEXTURE_ADDRESS_CLAMP,
     D3D11_USAGE_DEFAULT, D3D11_USAGE_DYNAMIC, D3D11_VIEWPORT,
 };
@@ -47,6 +49,71 @@ struct QuadCB {
     dst_rect: [f32; 4],
     uv_rect: [f32; 4],
     tint: [f32; 4],
+}
+
+pub struct GpuTimer {
+    slots: Vec<(ID3D11Query, ID3D11Query, ID3D11Query)>,
+    write_idx: usize,
+    count: usize,
+}
+
+impl GpuTimer {
+    pub fn new(dev: &ID3D11Device) -> Result<Self, String> {
+        let mut slots = Vec::with_capacity(4);
+        unsafe {
+            for _ in 0..4 {
+                let mut dq: Option<ID3D11Query> = None;
+                let mut sq: Option<ID3D11Query> = None;
+                let mut eq: Option<ID3D11Query> = None;
+                dev.CreateQuery(&D3D11_QUERY_DESC { Query: D3D11_QUERY_TIMESTAMP_DISJOINT, MiscFlags: 0 }, Some(&mut dq))
+                    .map_err(|e| format!("CreateQuery disjoint: {e}"))?;
+                dev.CreateQuery(&D3D11_QUERY_DESC { Query: D3D11_QUERY_TIMESTAMP, MiscFlags: 0 }, Some(&mut sq))
+                    .map_err(|e| format!("CreateQuery start: {e}"))?;
+                dev.CreateQuery(&D3D11_QUERY_DESC { Query: D3D11_QUERY_TIMESTAMP, MiscFlags: 0 }, Some(&mut eq))
+                    .map_err(|e| format!("CreateQuery end: {e}"))?;
+                slots.push((dq.unwrap(), sq.unwrap(), eq.unwrap()));
+            }
+        }
+        Ok(Self { slots, write_idx: 0, count: 0 })
+    }
+
+    pub fn begin(&self, ctx: &ID3D11DeviceContext) {
+        let (ref dq, ref sq, _) = self.slots[self.write_idx];
+        unsafe {
+            ctx.Begin(dq);
+            ctx.End(sq);
+        }
+    }
+
+    pub fn end_and_try_read(&mut self, ctx: &ID3D11DeviceContext) -> Option<f64> {
+        let (ref dq, _, ref eq) = self.slots[self.write_idx];
+        unsafe {
+            ctx.End(eq);
+            ctx.End(dq);
+        }
+        self.write_idx = (self.write_idx + 1) % self.slots.len();
+        self.count += 1;
+        if self.count < 3 {
+            return None;
+        }
+        let read_idx = (self.write_idx + 1) % self.slots.len();
+        let (ref rdq, ref rsq, ref req) = self.slots[read_idx];
+        unsafe {
+            let mut disj = D3D11_QUERY_DATA_TIMESTAMP_DISJOINT::default();
+            if ctx.GetData(rdq, Some(&mut disj as *mut _ as *mut c_void), std::mem::size_of::<D3D11_QUERY_DATA_TIMESTAMP_DISJOINT>() as u32, D3D11_ASYNC_GETDATA_DONOTFLUSH.0 as u32).is_ok() {
+                if !disj.Disjoint.as_bool() && disj.Frequency > 0 {
+                    let mut t0: u64 = 0;
+                    let mut t1: u64 = 0;
+                    if ctx.GetData(rsq, Some(&mut t0 as *mut _ as *mut c_void), 8, D3D11_ASYNC_GETDATA_DONOTFLUSH.0 as u32).is_ok()
+                        && ctx.GetData(req, Some(&mut t1 as *mut _ as *mut c_void), 8, D3D11_ASYNC_GETDATA_DONOTFLUSH.0 as u32).is_ok()
+                    {
+                        return Some((t1.saturating_sub(t0) as f64 / disj.Frequency as f64) * 1000.0);
+                    }
+                }
+            }
+        }
+        None
+    }
 }
 
 pub struct GpuCompositor {
