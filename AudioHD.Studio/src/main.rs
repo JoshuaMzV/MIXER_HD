@@ -2,6 +2,7 @@
 
 mod compositor;
 mod scenes;
+mod window_cap;
 
 use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
@@ -148,10 +149,17 @@ fn main() {
     let mut fps: u32 = 60;
     let mut s1_test_secs: Option<u64> = None;
     let mut out_dir = String::from(r"C:\Users\joshu\Videos\AudioHD_Tests");
+    let mut target_window = String::from("Terraria.exe");
 
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
+            "--window" => {
+                if let Some(v) = args.get(i + 1) {
+                    target_window = v.clone();
+                    i += 1;
+                }
+            }
             "--s1-test" => {
                 if let Some(v) = args.get(i + 1).and_then(|s| s.parse::<u64>().ok()) {
                     s1_test_secs = Some(v);
@@ -200,13 +208,13 @@ fn main() {
         bench_secs = s1_secs;
     }
 
-    if let Err(e) = run_bench(bench_secs, &out_path, out_w, out_h, fps) {
+    if let Err(e) = run_bench(bench_secs, &out_path, out_w, out_h, fps, &target_window) {
         log_studio(&format!("FATAL: {e}"));
         std::process::exit(1);
     }
 }
 
-fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Result<(), String> {
+fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32, target_window: &str) -> Result<(), String> {
     unsafe {
         let _ = RoInitialize(RO_INIT_MULTITHREADED);
     }
@@ -288,6 +296,8 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
     let comp = compositor::GpuCompositor::new(&d3d_dev, out_w, out_h)?;
     let mut gpu_timer = compositor::GpuTimer::new(&d3d_dev)?;
     let mut comp_gpu_ms: Vec<f64> = Vec::with_capacity(300);
+    let mut win_cap = window_cap::WindowCapture::new(target_window.to_string());
+    let mut prev_scene_b = false;
     log_studio(&format!(
         "Studio S1.1 iniciado: {src_w}x{src_h} -> {out_w}x{out_h} @{fps}fps path=compositor out={out_path} secs={secs}"
     ));
@@ -394,6 +404,11 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
                     let elapsed_s = start.elapsed().as_secs_f64();
                     let block = (elapsed_s / 10.0) as u64;
                     let in_scene_b = (block % 2) == 1;
+                    if in_scene_b != prev_scene_b {
+                        let mode = if (block % 2) == 1 { "fade" } else { "cut" };
+                        log_studio(&format!("scene -> {} ({mode})", if in_scene_b { "B" } else { "A" }));
+                        prev_scene_b = in_scene_b;
+                    }
                     let block_t = elapsed_s - (block as f64 * 10.0);
                     let fade_alpha = if block > 0 && (block % 2 == 1) && block_t < 0.3 {
                         (block_t / 0.3) as f32
@@ -406,9 +421,16 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
                         comp.draw_quad(&_d3d_ctx, Some(&bar_srv), 100.0, 34.0, 320.0, 44.0, [1.0, 1.0, 1.0, 1.0]);
                         layers_drawn = 3;
                     } else {
-                        // Escena B: fondo sólido + ventana/monitor con fade 300 ms en GPU
+                        // Escena B: fondo sólido + ventana capturada por proceso (transparente si minimizada/cerrada)
                         comp.draw_quad(&_d3d_ctx, None, 0.0, 0.0, out_w as f32, out_h as f32, [0.08, 0.09, 0.12, 1.0]);
-                        comp.draw_quad(&_d3d_ctx, Some(&in_srv), 160.0, 90.0, (out_w - 320) as f32, (out_h - 180) as f32, [1.0, 1.0, 1.0, fade_alpha]);
+                        if let Some(wtex) = win_cap.poll_texture(&winrt_dev, &|m| log_studio(m)) {
+                            let mut wsrv_opt: Option<windows::Win32::Graphics::Direct3D11::ID3D11ShaderResourceView> = None;
+                            if unsafe { d3d_dev.CreateShaderResourceView(wtex, None, Some(&mut wsrv_opt)) }.is_ok() {
+                                if let Some(wsrv) = wsrv_opt {
+                                    comp.draw_quad(&_d3d_ctx, Some(&wsrv), 160.0, 90.0, (out_w - 320) as f32, (out_h - 180) as f32, [1.0, 1.0, 1.0, fade_alpha]);
+                                }
+                            }
+                        }
                         comp.draw_quad(&_d3d_ctx, Some(&bar_srv), 160.0, 34.0, 320.0, 44.0, [1.0, 1.0, 1.0, fade_alpha]);
                         layers_drawn = 3;
                     }
