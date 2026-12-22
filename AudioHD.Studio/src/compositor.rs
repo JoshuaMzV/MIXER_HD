@@ -37,8 +37,8 @@ VSOut VSMain(uint id : SV_VertexID) {
 Texture2D tex0 : register(t0);
 SamplerState samp0 : register(s0);
 float4 PSMain(VSOut i) : SV_TARGET {
-    float4 c = tex0.Sample(samp0, i.uv) * tint;
-    return float4(c.rgb * c.a, c.a);
+    float4 c = tex0.Sample(samp0, i.uv);
+    return float4(c.rgb * tint.rgb * tint.a, c.a * tint.a);
 }
 "#;
 
@@ -251,17 +251,40 @@ impl GpuCompositor {
         h: f32,
         tint: [f32; 4],
     ) {
+        self.draw_quad_cropped(ctx, srv, x, y, w, h, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, tint);
+    }
+
+    pub fn draw_quad_cropped(
+        &self,
+        ctx: &ID3D11DeviceContext,
+        srv: Option<&ID3D11ShaderResourceView>,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        crop_l: f32,
+        crop_r: f32,
+        crop_t: f32,
+        crop_b: f32,
+        tex_w: f32,
+        tex_h: f32,
+        tint: [f32; 4],
+    ) {
         unsafe {
             let ndc_x = (x / self.width as f32) * 2.0 - 1.0;
             let ndc_y = 1.0 - (y / self.height as f32) * 2.0;
             let ndc_w = (w / self.width as f32) * 2.0;
             let ndc_h = (h / self.height as f32) * 2.0;
+            let u0 = (crop_l / tex_w.max(1.0)).clamp(0.0, 1.0);
+            let v0 = (crop_t / tex_h.max(1.0)).clamp(0.0, 1.0);
+            let u1 = (1.0 - crop_r / tex_w.max(1.0)).clamp(0.0, 1.0);
+            let v1 = (1.0 - crop_b / tex_h.max(1.0)).clamp(0.0, 1.0);
             let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
             if ctx.Map(&self.cb, 0, D3D11_MAP_WRITE_DISCARD, 0, Some(&mut mapped)).is_ok() {
                 let ptr = mapped.pData as *mut QuadCB;
                 *ptr = QuadCB {
                     dst_rect: [ndc_x, ndc_y, ndc_w, ndc_h],
-                    uv_rect: [0.0, 0.0, 1.0, 1.0],
+                    uv_rect: [u0, v0, u1, v1],
                     tint,
                 };
                 ctx.Unmap(&self.cb, 0);
@@ -271,6 +294,112 @@ impl GpuCompositor {
             let s = srv.unwrap_or(&self.white_srv);
             ctx.PSSetShaderResources(0, Some(&[Some(s.clone())]));
             ctx.Draw(4, 0);
+        }
+    }
+
+    pub fn create_rgba_srv(
+        dev: &ID3D11Device,
+        w: u32,
+        h: u32,
+        rgba: &[u8],
+    ) -> Result<ID3D11ShaderResourceView, String> {
+        // Convertir RGBA -> BGRA y premultiplicar alfa (rgb *= a)
+        let mut bgra = vec![0u8; rgba.len()];
+        for (src, dst) in rgba.chunks_exact(4).zip(bgra.chunks_exact_mut(4)) {
+            let a = src[3] as f32 / 255.0;
+            dst[0] = (src[2] as f32 * a).round() as u8; // B
+            dst[1] = (src[1] as f32 * a).round() as u8; // G
+            dst[2] = (src[0] as f32 * a).round() as u8; // R
+            dst[3] = src[3];
+        }
+        Self::create_bgra_srv(dev, w, h, &bgra)
+    }
+
+    pub fn create_text_srv(
+        dev: &ID3D11Device,
+        w: u32,
+        h: u32,
+        text: &str,
+        font_size: f32,
+    ) -> Result<ID3D11ShaderResourceView, String> {
+        use windows::core::{Interface, HSTRING};
+        use windows::Win32::Graphics::Direct2D::Common::{
+            D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT, D2D_RECT_F,
+        };
+        use windows::Win32::Graphics::Direct2D::{
+            D2D1CreateFactory, ID2D1Factory, D2D1_DRAW_TEXT_OPTIONS_NONE,
+            D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_RENDER_TARGET_PROPERTIES,
+            D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+        };
+        use windows::Win32::Graphics::DirectWrite::{
+            DWriteCreateFactory, IDWriteFactory, DWRITE_FACTORY_TYPE_SHARED,
+            DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_WEIGHT_SEMI_BOLD,
+        };
+        use windows::Win32::Graphics::Dxgi::IDXGISurface;
+
+        unsafe {
+            let desc = D3D11_TEXTURE2D_DESC {
+                Width: w,
+                Height: h,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_DEFAULT,
+                BindFlags: (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32,
+                ..Default::default()
+            };
+            let mut tex_opt: Option<ID3D11Texture2D> = None;
+            dev.CreateTexture2D(&desc, None, Some(&mut tex_opt))
+                .map_err(|e| format!("CreateTexture2D text: {e}"))?;
+            let tex = tex_opt.unwrap();
+            let surf: IDXGISurface = tex.cast().map_err(|e| format!("cast IDXGISurface: {e}"))?;
+
+            let d2d: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)
+                .map_err(|e| format!("D2D1CreateFactory: {e}"))?;
+            let rt_props = D2D1_RENDER_TARGET_PROPERTIES {
+                pixelFormat: D2D1_PIXEL_FORMAT {
+                    format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+                },
+                ..Default::default()
+            };
+            let rt = d2d
+                .CreateDxgiSurfaceRenderTarget(&surf, &rt_props)
+                .map_err(|e| format!("CreateDxgiSurfaceRenderTarget: {e}"))?;
+            rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+
+            let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)
+                .map_err(|e| format!("DWriteCreateFactory: {e}"))?;
+            let font_name = HSTRING::from("Segoe UI Variable");
+            let locale = HSTRING::from("es-MX");
+            let fmt = dwrite
+                .CreateTextFormat(
+                    &font_name,
+                    None,
+                    DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                    DWRITE_FONT_STYLE_NORMAL,
+                    DWRITE_FONT_STRETCH_NORMAL,
+                    font_size,
+                    &locale,
+                )
+                .map_err(|e| format!("CreateTextFormat: {e}"))?;
+
+            let bg = D2D1_COLOR_F { r: 0.07, g: 0.075, b: 0.09, a: 0.82 };
+            let fg = D2D1_COLOR_F { r: 0.93, g: 0.94, b: 0.95, a: 1.0 };
+            let brush = rt.CreateSolidColorBrush(&fg, None).map_err(|e| format!("brush: {e}"))?;
+            let wtext: Vec<u16> = text.encode_utf16().collect();
+            let rect = D2D_RECT_F { left: 12.0, top: 8.0, right: w as f32 - 8.0, bottom: h as f32 };
+
+            rt.BeginDraw();
+            rt.Clear(Some(&bg));
+            rt.DrawText(&wtext, &fmt, &rect, &brush, D2D1_DRAW_TEXT_OPTIONS_NONE, Default::default());
+            rt.EndDraw(None, None).map_err(|e| format!("EndDraw: {e}"))?;
+
+            let mut srv_opt: Option<ID3D11ShaderResourceView> = None;
+            dev.CreateShaderResourceView(&tex, None, Some(&mut srv_opt))
+                .map_err(|e| format!("CreateShaderResourceView text: {e}"))?;
+            Ok(srv_opt.unwrap())
         }
     }
 

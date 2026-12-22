@@ -328,7 +328,7 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
     let mut enc_times_ms: Vec<f64> = Vec::with_capacity(300);
     let mut layers_drawn: u32 = 0;
 
-    // Capa 2: logo con transparencia (64x64)
+    // Capa 2: logo con transparencia en RGBA (#FF7A1A) -> create_rgba_srv convierte a BGRA premultiplicado
     let mut logo_px = vec![0u8; 64 * 64 * 4];
     for y in 0..64u32 {
         for x in 0..64u32 {
@@ -337,21 +337,17 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32) -> Res
             let r = (dx * dx + dy * dy).sqrt();
             let idx = ((y * 64 + x) * 4) as usize;
             if r <= 28.0 {
-                // Naranja Audio HD (#FF7A1A) en BGRA
-                logo_px[idx] = 0x1A;
+                // Naranja #FF7A1A en RGBA
+                logo_px[idx] = 0xFF;
                 logo_px[idx + 1] = 0x7A;
-                logo_px[idx + 2] = 0xFF;
+                logo_px[idx + 2] = 0x1A;
                 logo_px[idx + 3] = 230;
             }
         }
     }
-    let logo_srv = compositor::GpuCompositor::create_bgra_srv(&d3d_dev, 64, 64, &logo_px)?;
-    // Capa 3: barra de texto/estado semitransparente
-    let mut bar_px = vec![0u8; 320 * 44 * 4];
-    for p in bar_px.chunks_exact_mut(4) {
-        p[0] = 0x18; p[1] = 0x15; p[2] = 0x12; p[3] = 200;
-    }
-    let bar_srv = compositor::GpuCompositor::create_bgra_srv(&d3d_dev, 320, 44, &bar_px)?;
+    let logo_srv = compositor::GpuCompositor::create_rgba_srv(&d3d_dev, 64, 64, &logo_px)?;
+    // Capa 3: texto Direct2D + DirectWrite ("Audio HD S1")
+    let bar_srv = compositor::GpuCompositor::create_text_srv(&d3d_dev, 320, 44, "Audio HD S1", 22.0)?;
 
     while start.elapsed() < Duration::from_secs(secs) {
         let target_t = Duration::from_secs_f64(frame_idx as f64 / fps as f64);
