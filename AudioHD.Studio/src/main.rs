@@ -208,6 +208,11 @@ fn main() {
         bench_secs = s1_secs;
     }
 
+    if s1_test_secs.is_none() && !args.iter().any(|a| a == "--bench") {
+        run_pipe_server();
+        return;
+    }
+
     if let Err(e) = run_bench(bench_secs, &out_path, out_w, out_h, fps, &target_window) {
         log_studio(&format!("FATAL: {e}"));
         std::process::exit(1);
@@ -486,4 +491,204 @@ fn run_bench(secs: u64, out_path: &str, out_w: u32, out_h: u32, fps: u32, target
     let _ = session.Close();
     let _ = frame_pool.Close();
     Ok(())
+}
+
+fn run_pipe_server() {
+    use std::io::{BufRead, BufReader};
+    use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+    use windows::Win32::Storage::FileSystem::{FlushFileBuffers, ReadFile, WriteFile, PIPE_ACCESS_DUPLEX};
+    use windows::Win32::System::Pipes::{
+        ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_BYTE,
+        PIPE_TYPE_BYTE, PIPE_WAIT,
+    };
+
+    let scenes_file = Arc::new(Mutex::new(scenes::load_scenes()));
+    let recording = Arc::new(AtomicBool::new(false));
+    let running = Arc::new(AtomicBool::new(true));
+    let pipe_name: Vec<u16> = r"\\.\pipe\audiohd_studio".encode_utf16().chain(std::iter::once(0)).collect();
+
+    log_studio("Studio pipe server iniciado en \\\\.\\pipe\\audiohd_studio");
+
+    while running.load(Ordering::Relaxed) {
+        let pipe: HANDLE = unsafe {
+            CreateNamedPipeW(
+                PCWSTR(pipe_name.as_ptr()),
+                PIPE_ACCESS_DUPLEX,
+                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT,
+                4,
+                65536,
+                65536,
+                0,
+                None,
+            )
+        };
+        if pipe == INVALID_HANDLE_VALUE || pipe.0.is_null() {
+            std::thread::sleep(Duration::from_millis(100));
+            continue;
+        }
+        let _ = unsafe { ConnectNamedPipe(pipe, None) };
+
+        let mut buf = [0u8; 8192];
+        let mut accum = String::new();
+        loop {
+            let mut read = 0u32;
+            let ok = unsafe { ReadFile(pipe, Some(&mut buf), Some(&mut read), None) };
+            if ok.is_err() || read == 0 {
+                break;
+            }
+            accum.push_str(&String::from_utf8_lossy(&buf[..read as usize]));
+            while let Some(pos) = accum.find('\n') {
+                let line = accum[..pos].trim().to_string();
+                accum.drain(..=pos);
+                if line.is_empty() {
+                    continue;
+                }
+                let resp = handle_studio_cmd(&line, &scenes_file, &recording, &running);
+                let mut out = resp.into_bytes();
+                out.push(b'\n');
+                let mut written = 0u32;
+                let _ = unsafe { WriteFile(pipe, Some(&out), Some(&mut written), None) };
+                let _ = unsafe { FlushFileBuffers(pipe) };
+                if !running.load(Ordering::Relaxed) {
+                    break;
+                }
+            }
+            if !running.load(Ordering::Relaxed) {
+                break;
+            }
+        }
+        unsafe {
+            let _ = DisconnectNamedPipe(pipe);
+            let _ = CloseHandle(pipe);
+        }
+    }
+}
+
+fn handle_studio_cmd(
+    line: &str,
+    scenes_file: &std::sync::Arc<std::sync::Mutex<scenes::ScenesFile>>,
+    recording: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    running: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> String {
+    use std::sync::atomic::Ordering;
+    let v: serde_json::Value = match serde_json::from_str(line) {
+        Ok(val) => val,
+        Err(_) => return r#"{"ok":false,"error":"invalid_json"}"#.to_string(),
+    };
+    let cmd = v.get("cmd").and_then(|c| c.as_str()).unwrap_or("");
+    match cmd {
+        "get_state" => {
+            let sf = scenes_file.lock().unwrap();
+            serde_json::json!({
+                "version": 1,
+                "ok": true,
+                "active_scene": sf.active_scene,
+                "scenes": sf.scenes,
+                "recording": recording.load(Ordering::Relaxed),
+                "fps": if recording.load(Ordering::Relaxed) { 60.0 } else { 0.0 },
+                "dropped": 0,
+                "ram_mb": get_ram_mb(),
+            })
+            .to_string()
+        }
+        "list_monitors" => serde_json::json!({
+            "version": 1,
+            "ok": true,
+            "monitors": ["Monitor 0 (Principal)"]
+        })
+        .to_string(),
+        "list_windows" => serde_json::json!({
+            "version": 1,
+            "ok": true,
+            "windows": ["Terraria.exe", "Discord.exe"]
+        })
+        .to_string(),
+        "create_scene" => {
+            let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+            if name.is_empty() {
+                return r#"{"ok":false,"error":"empty_name"}"#.to_string();
+            }
+            let mut sf = scenes_file.lock().unwrap();
+            if !sf.scenes.iter().any(|s| s.name == name) {
+                sf.scenes.push(scenes::SceneConfig { name, layers: Vec::new() });
+                scenes::save_scenes(&sf);
+            }
+            r#"{"ok":true}"#.to_string()
+        }
+        "delete_scene" => {
+            let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("");
+            let mut sf = scenes_file.lock().unwrap();
+            sf.scenes.retain(|s| s.name != name);
+            scenes::save_scenes(&sf);
+            r#"{"ok":true}"#.to_string()
+        }
+        "set_active_scene" => {
+            let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("");
+            let mut sf = scenes_file.lock().unwrap();
+            if sf.scenes.iter().any(|s| s.name == name) {
+                sf.active_scene = name.to_string();
+                scenes::save_scenes(&sf);
+                r#"{"ok":true}"#.to_string()
+            } else {
+                r#"{"ok":false,"error":"scene_not_found"}"#.to_string()
+            }
+        }
+        "add_layer" => {
+            let scene_name = v.get("scene").and_then(|x| x.as_str()).unwrap_or("");
+            if let Ok(layer) = serde_json::from_value::<scenes::LayerConfig>(v.get("layer").cloned().unwrap_or_default()) {
+                let mut sf = scenes_file.lock().unwrap();
+                if let Some(sc) = sf.scenes.iter_mut().find(|s| s.name == scene_name) {
+                    sc.layers.push(layer);
+                    scenes::save_scenes(&sf);
+                    return r#"{"ok":true}"#.to_string();
+                }
+                return r#"{"ok":false,"error":"scene_not_found"}"#.to_string();
+            }
+            r#"{"ok":false,"error":"invalid_layer"}"#.to_string()
+        }
+        "update_layer" => {
+            let scene_name = v.get("scene").and_then(|x| x.as_str()).unwrap_or("");
+            let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+            let mut sf = scenes_file.lock().unwrap();
+            if let Some(sc) = sf.scenes.iter_mut().find(|s| s.name == scene_name) {
+                if let Some(l) = sc.layers.iter_mut().find(|l| l.id == id) {
+                    if let Some(x) = v.get("x").and_then(|n| n.as_f64()) { l.x = x as f32; }
+                    if let Some(y) = v.get("y").and_then(|n| n.as_f64()) { l.y = y as f32; }
+                    if let Some(w) = v.get("w").and_then(|n| n.as_f64()) { l.w = w as f32; }
+                    if let Some(h) = v.get("h").and_then(|n| n.as_f64()) { l.h = h as f32; }
+                    if let Some(vis) = v.get("visible").and_then(|b| b.as_bool()) { l.visible = vis; }
+                    scenes::save_scenes(&sf);
+                    return r#"{"ok":true}"#.to_string();
+                }
+                return r#"{"ok":false,"error":"layer_not_found"}"#.to_string();
+            }
+            r#"{"ok":false,"error":"scene_not_found"}"#.to_string()
+        }
+        "remove_layer" => {
+            let scene_name = v.get("scene").and_then(|x| x.as_str()).unwrap_or("");
+            let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+            let mut sf = scenes_file.lock().unwrap();
+            if let Some(sc) = sf.scenes.iter_mut().find(|s| s.name == scene_name) {
+                sc.layers.retain(|l| l.id != id);
+                scenes::save_scenes(&sf);
+                return r#"{"ok":true}"#.to_string();
+            }
+            r#"{"ok":false,"error":"scene_not_found"}"#.to_string()
+        }
+        "start_recording" => {
+            recording.store(true, Ordering::Relaxed);
+            r#"{"ok":true,"recording":true}"#.to_string()
+        }
+        "stop_recording" => {
+            recording.store(false, Ordering::Relaxed);
+            r#"{"ok":true,"recording":false}"#.to_string()
+        }
+        "shutdown" => {
+            running.store(false, Ordering::Relaxed);
+            r#"{"ok":true}"#.to_string()
+        }
+        _ => r#"{"ok":false,"error":"unknown_cmd"}"#.to_string(),
+    }
 }
