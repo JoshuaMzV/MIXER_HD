@@ -56,6 +56,7 @@ public partial class OverlayWindow : Window
         TglPin.IsChecked = clips.Settings.OverlayPinned;
         _timer.Tick += (_, _) => Follow();
         _clips.Changed += OnClipsChanged;
+        _clips.ClipSavedToast += (_, _) => Dispatcher.BeginInvoke(() => ShowSavedToast());
         IsVisibleChanged += (_, _) => { if (IsVisible) { ShowClips(); Follow(); _timer.Start(); } else _timer.Stop(); };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Leave(TglPin.IsChecked != true); } };
     }
@@ -178,6 +179,35 @@ public partial class OverlayWindow : Window
         TxtInfo.Text = text;
         TxtInfo.Visibility = Visibility.Visible;
         _noteUntil = DateTime.UtcNow.AddSeconds(5);
+    }
+
+    private void ShowSavedToast()
+    {
+        bool wasVisible = IsVisible;
+        Note("✓ Clip sacado");
+        Opacity = 0.0;
+        if (!wasVisible)
+        {
+            Show();
+            Place();
+            SetWindowPos(_handle, new IntPtr(-1), 0, 0, 0, 0, 0x13);
+        }
+        var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(220));
+        BeginAnimation(OpacityProperty, fadeIn);
+        var hideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        hideTimer.Tick += (_, _) =>
+        {
+            hideTimer.Stop();
+            var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(350));
+            fadeOut.Completed += (_, _) =>
+            {
+                BeginAnimation(OpacityProperty, null);
+                Opacity = 1.0;
+                if (!wasVisible && TglPin.IsChecked != true) Hide();
+            };
+            BeginAnimation(OpacityProperty, fadeOut);
+        };
+        hideTimer.Start();
     }
 
     // ---------------------------------------------------------------- clips
