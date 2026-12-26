@@ -18,7 +18,14 @@ public sealed record ReleaseInfo(bool Available, string RemoteVersion, string Do
 public static class GitHubUpdater
 {
     public const string DefaultRepo = "JoshuaMzV/MIXER_HD";
-    public const string CurrentVersion = "1.0.1";
+    public static string CurrentVersion
+    {
+        get
+        {
+            var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}" : "0.0.0";
+        }
+    }
 
     private static readonly HttpClient Http = CreateClient();
 
@@ -31,8 +38,9 @@ public static class GitHubUpdater
 
     public static async Task<ReleaseInfo> CheckGitHubReleaseAsync(
         string repo = DefaultRepo,
-        string localVersion = CurrentVersion)
+        string? localVersion = null)
     {
+        localVersion ??= CurrentVersion;
         var url = $"https://api.github.com/repos/{repo}/releases/latest";
         using var resp = await Http.GetAsync(url);
         if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
@@ -89,9 +97,10 @@ public static class GitHubUpdater
 
     public static async Task CheckAndPromptAsync(
         string repo = DefaultRepo,
-        string localVersion = CurrentVersion,
+        string? localVersion = null,
         bool silentIfUpToDate = false)
     {
+        localVersion ??= CurrentVersion;
         try
         {
             var info = await CheckGitHubReleaseAsync(repo, localVersion);
