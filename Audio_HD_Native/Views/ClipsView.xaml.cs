@@ -473,7 +473,7 @@ public partial class ClipsView : UserControl
         var stop = _clipStop.Token;
         int track = Cut(clip).Track;
         string? file = clip.Path;
-        try { if (track > 0) file = await Task.Run(() => ClipFiles.ListenAsync(clip.Path, track, stop), stop); }
+        try { if (track > 0 || (track == 0 && clip.Split)) file = await Task.Run(() => ClipFiles.ListenAsync(clip.Path, track, stop), stop); }
         catch (OperationCanceledException) { return; }
         if (file == null || stop.IsCancellationRequested || !IsVisible || Cut(clip).Track != track) return;
         Player.IsMuted = track < 0;

@@ -56,7 +56,7 @@ public partial class OverlayWindow : Window
         TglPin.IsChecked = clips.Settings.OverlayPinned;
         _timer.Tick += (_, _) => Follow();
         _clips.Changed += OnClipsChanged;
-        _clips.ClipSavedToast += (_, _) => Dispatcher.BeginInvoke(() => ShowSavedToast());
+        _clips.ClipSavedToast += (_, _) => ClipToastWindow.ShowClipSaved($"Guardado · últimos {_clips.Seconds} s");
         IsVisibleChanged += (_, _) => { if (IsVisible) { ShowClips(); Follow(); _timer.Start(); } else _timer.Stop(); };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Leave(TglPin.IsChecked != true); } };
     }
