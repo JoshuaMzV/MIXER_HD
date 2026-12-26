@@ -35,6 +35,10 @@ public static class GitHubUpdater
     {
         var url = $"https://api.github.com/repos/{repo}/releases/latest";
         using var resp = await Http.GetAsync(url);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return new ReleaseInfo(false, "", "", "");
+        }
         resp.EnsureSuccessStatusCode();
         await using var stream = await resp.Content.ReadAsStreamAsync();
         using var doc = await JsonDocument.ParseAsync(stream);

@@ -293,6 +293,7 @@ impl CaptureSource {
         )
         .map_err(|e| format!("CreateFreeThreaded: {e}"))?;
         let session = pool.CreateCaptureSession(&item).map_err(|e| format!("CreateCaptureSession: {e}"))?;
+        let _ = session.SetIsBorderRequired(false);
         session.StartCapture().map_err(|e| format!("StartCapture: {e}"))?;
         Ok(Self { pool, session, size })
     }
@@ -370,6 +371,7 @@ pub fn run_wgc_ring_test(
     )
     .map_err(|e| format!("CreateFreeThreaded: {e}"))?;
     let session = pool.CreateCaptureSession(&item).map_err(|e| format!("CreateCaptureSession: {e}"))?;
+    let _ = session.SetIsBorderRequired(false);
     session.StartCapture().map_err(|e| format!("StartCapture: {e}"))?;
 
     let comp = GpuCompositor::new(&d3d_dev, out_w, out_h)?;
@@ -873,6 +875,7 @@ pub fn run_wgc_smoke(
     )
     .map_err(|e| format!("CreateFreeThreaded: {e}"))?;
     let session = pool.CreateCaptureSession(&item).map_err(|e| format!("CreateCaptureSession: {e}"))?;
+    let _ = session.SetIsBorderRequired(false);
     session.StartCapture().map_err(|e| format!("StartCapture: {e}"))?;
 
     let comp = GpuCompositor::new(&d3d_dev, out_w, out_h)?;

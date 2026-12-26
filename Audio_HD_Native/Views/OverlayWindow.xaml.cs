@@ -159,6 +159,9 @@ public partial class OverlayWindow : Window
         TglMic.Content = muted ? "Micro silenciado" : "Silenciar micro";
         if (TglRecord.IsChecked != _studio.Recording) TglRecord.IsChecked = _studio.Recording;
         TglRecord.Content = _studio.Recording ? "Detener" : "Grabar";
+        bool active = _clips.Armed || _studio.Recording;
+        RecDot.Fill = active ? (Brush)FindResource("StatusError") : new SolidColorBrush(Color.FromRgb(0x5F, 0x63, 0x68));
+        RecDot.ToolTip = active ? "Activo (Clips o grabación encendidos)" : "Inactivo";
         if (_noteUntil < DateTime.UtcNow) ShowInfo();
     }
 
