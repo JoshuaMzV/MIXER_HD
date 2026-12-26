@@ -18,7 +18,7 @@ public sealed record ReleaseInfo(bool Available, string RemoteVersion, string Do
 public static class GitHubUpdater
 {
     public const string DefaultRepo = "JoshuaMzV/MIXER_HD";
-    public const string CurrentVersion = "1.0.0";
+    public const string CurrentVersion = "1.0.1";
 
     private static readonly HttpClient Http = CreateClient();
 
