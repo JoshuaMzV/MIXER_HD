@@ -575,6 +575,11 @@ fn handle_command(state: &SharedState, line: &str) -> String {
             if let Some(mf) = v.get("force_wgc_mid_fail_s").and_then(|x| x.as_u64()) {
                 cfg.force_wgc_mid_fail_s = if mf > 0 { Some(mf) } else { None };
             }
+            if let Some(od) = v.get("output_dir").and_then(|x| x.as_str()) {
+                if !od.trim().is_empty() {
+                    cfg.output_dir = od.trim().to_string();
+                }
+            }
             if let Some(s) = v.get("force_wgc_stall_s").and_then(|x| x.as_u64()) {
                 cfg.force_wgc_stall_s = if s > 0 { Some(s) } else { None };
             }

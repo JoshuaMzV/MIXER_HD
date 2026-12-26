@@ -235,6 +235,14 @@ public partial class SettingsView : UserControl
         var quality = Choice("Calidad", "", [("discord", "Discord"), ("high", "Alta"), ("low", "Bajo consumo")], () => _clips.Quality, Now<string>(q => _clips.Choose(q, _clips.Seconds)));
         Note(quality, () => _clips.Quality switch { "high" => "1080p a 60 fps.", "low" => "720p a 30 fps.", _ => "720p a 60 fps, hasta 20 MB." });
         Command("Carpeta de clips", "", "Abrir", _clips.OpenFolder);
+        Command("Cambiar carpeta de clips", "Por defecto: Vídeos\\AudioHD_Clips", "Cambiar...", () =>
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Elegir carpeta para guardar los clips" };
+            if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.FolderName))
+            {
+                _ = Task.Run(() => PipeClient.Send("audiohd_clips", System.Text.Json.JsonSerializer.Serialize(new { cmd = "set_config", output_dir = dlg.FolderName }), 1500));
+            }
+        });
         Command("Qué sonido se graba", "Salida del PC, tu voz y sus volúmenes.", "Ir a Clips", () => Go?.Invoke(this, ShellSection.Clips));
     }
 
