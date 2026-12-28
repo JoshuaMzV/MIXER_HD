@@ -523,6 +523,10 @@ public partial class ClipsView : UserControl
     {
         if (_resume is { } at) Player.Position = at;
         _resume = null;
+        if (_clip is { } clip)
+            Player.IsMuted = Cut(clip).Track < 0;
+        Player.Volume = Math.Clamp(SldPlayer.Value, 0.0, 1.0);
+        Player.SpeedRatio = 1.0;
     }
 
     private void OnMediaEnded(object sender, RoutedEventArgs e) => Rewind();
