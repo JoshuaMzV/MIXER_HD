@@ -37,6 +37,7 @@ public partial class ClipsView : UserControl
         public double? OverlayLeft { get; set; }
         public double? OverlayTop { get; set; }
         public bool OverlayPinned { get; set; } = true;
+        public string? OutputFolder { get; set; }
     }
 
     private readonly DispatcherTimer _play = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
@@ -237,6 +238,8 @@ public partial class ClipsView : UserControl
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { }
         (Settings.Quality switch { "high" => RdoHigh, "low" => RdoLow, _ => RdoDiscord }).IsChecked = true;
         (Settings.Duration switch { 15 => Rdo15, 60 => Rdo60, _ => Rdo30 }).IsChecked = true;
+        if (!string.IsNullOrWhiteSpace(Settings.OutputFolder))
+            ClipFiles.Folder = Settings.OutputFolder!;
         SldGame.Value = Settings.GameVolume;
         SldMic.Value = Settings.MicVolume;
         SldPlayer.Value = Settings.PlayerVolume;
@@ -320,6 +323,16 @@ public partial class ClipsView : UserControl
     public string Hotkey { get => Settings.Hotkey; set => CmbHotkey.SelectedItem = value; }
     public string HotkeyNote => TxtHotkey.Text;
     public void OpenFolder() => OnFolderClick(this, new RoutedEventArgs());
+
+    public void SetOutputFolder(string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        ClipFiles.Folder = folder;
+        Settings.OutputFolder = folder;
+        SaveSettings();
+        _ = Task.Run(() => PipeClient.Send("audiohd_clips", JsonSerializer.Serialize(new { cmd = "set_config", output_dir = folder }), 1500));
+        _ = RefreshListAsync();
+    }
 
     /// <summary>De dónde sale lo que se graba: salida del PC (vacío, la predeterminada) y micrófono (vacío, sin voz).</summary>
     public (string Pc, string Voice) Recorded => ((CmbGameAudio.SelectedItem as EngineDeviceInfo) is { Id: not "" } g ? g.Name : "", (CmbMicAudio.SelectedItem as EngineDeviceInfo) is { Id: not "" } m ? m.Name : "");

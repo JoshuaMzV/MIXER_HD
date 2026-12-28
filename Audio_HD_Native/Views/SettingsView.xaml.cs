@@ -240,7 +240,7 @@ public partial class SettingsView : UserControl
             var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Elegir carpeta para guardar los clips" };
             if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.FolderName))
             {
-                _ = Task.Run(() => PipeClient.Send("audiohd_clips", System.Text.Json.JsonSerializer.Serialize(new { cmd = "set_config", output_dir = dlg.FolderName }), 1500));
+                _clips.SetOutputFolder(dlg.FolderName);
             }
         });
         Command("Qué sonido se graba", "Salida del PC, tu voz y sus volúmenes.", "Ir a Clips", () => Go?.Invoke(this, ShellSection.Clips));
