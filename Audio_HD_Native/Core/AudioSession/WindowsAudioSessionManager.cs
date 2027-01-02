@@ -12,6 +12,9 @@ namespace Audio_HD.Core.AudioSession
     {
         public uint ProcessId { get; set; }
         public string ProcessName { get; set; } = "";
+        public string DeviceName { get; set; } = "";
+        /// <summary>Tiene el sonido abierto ahora; al cambiar de salida la sesión vieja queda inactiva un rato.</summary>
+        public bool Active { get; set; }
         public SimpleAudioVolume? VolumeControl { get; set; }
         public AudioMeterInformation? MeterControl { get; set; }
     }
@@ -29,6 +32,13 @@ namespace Audio_HD.Core.AudioSession
         private int _isScanning = 0;
 
         public string SelectedDeviceId { get; set; } = "all";
+        public const string SystemSounds = "sonidos de windows";
+
+        /// <summary>Sesiones de audio vistas en el último repaso (cada 2 s).</summary>
+        public IReadOnlyList<CachedSessionTrack> Sessions => _activeSessions;
+
+        /// <summary>Salida predeterminada de Windows en el último repaso.</summary>
+        public string DefaultDevice { get; private set; } = "";
 
         public WindowsAudioSessionManager()
         {
@@ -67,6 +77,42 @@ namespace Audio_HD.Core.AudioSession
             catch { }
         }
 
+        private readonly Dictionary<int, (DateTime Start, string Name)> _owners = new();
+
+        /// <summary>
+        /// Nombre del programa que suena. Las apps hechas con WebView suenan desde un proceso de Edge:
+        /// se sube hasta el programa que lo abrió.
+        /// </summary>
+        private string OwnerName(int pid)
+        {
+            using var process = Process.GetProcessById(pid);
+            string name = process.ProcessName.ToLowerInvariant();
+            if (name != "msedgewebview2") return name;
+            DateTime start = process.StartTime;
+            if (_owners.TryGetValue(pid, out var known) && known.Start == start) return known.Name;
+            int current = pid;
+            for (int step = 0; step < 4 && name == "msedgewebview2"; ++step)
+            {
+                current = ParentOf(current);
+                if (current <= 0) break;
+                using var parent = Process.GetProcessById(current);
+                name = parent.ProcessName.ToLowerInvariant();
+            }
+            if (_owners.Count > 200) _owners.Clear();
+            _owners[pid] = (start, name);
+            return name;
+        }
+
+        private static int ParentOf(int pid)
+        {
+            using var process = Process.GetProcessById(pid);
+            var info = new IntPtr[6]; // PROCESS_BASIC_INFORMATION: el último campo es el proceso padre.
+            return NtQueryInformationProcess(process.Handle, 0, info, info.Length * IntPtr.Size, out _) == 0 ? (int)info[5] : 0;
+        }
+
+        [System.Runtime.InteropServices.DllImport("ntdll.dll")]
+        private static extern int NtQueryInformationProcess(IntPtr process, int infoClass, [System.Runtime.InteropServices.Out] IntPtr[] info, int size, out int returned);
+
         private void ScanSessionsAsync()
         {
             // Evitar escaneos superpuestos
@@ -81,6 +127,7 @@ namespace Audio_HD.Core.AudioSession
                     var newList = new List<CachedSessionTrack>();
                     if (_enumerator != null)
                     {
+                        try { DefaultDevice = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia).FriendlyName; } catch { DefaultDevice = ""; }
                         var allDevs = _enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
                         foreach (var d in allDevs)
                         {
@@ -94,12 +141,11 @@ namespace Audio_HD.Core.AudioSession
                                 {
                                     var s = sessions[i];
                                     uint pid = s.GetProcessID;
-                                    if (pid == 0) continue;
-
                                     string pName = "";
-                                    try
+                                    if (pid == 0 || s.IsSystemSoundsSession) pName = SystemSounds;
+                                    else try
                                     {
-                                        pName = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant();
+                                        pName = OwnerName((int)pid);
                                     }
                                     catch { continue; }
 
@@ -107,6 +153,8 @@ namespace Audio_HD.Core.AudioSession
                                     {
                                         ProcessId = pid,
                                         ProcessName = pName,
+                                        DeviceName = d.FriendlyName,
+                                        Active = s.State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive,
                                         VolumeControl = s.SimpleAudioVolume,
                                         MeterControl = s.AudioMeterInformation
                                     });

@@ -150,10 +150,6 @@ namespace Audio_HD
             _presetService = new PresetService(_engineService);
             ViewModel = new MainViewModel(_engineService, _deviceService, _presetService, _settingsService);
             ViewModel.Shell.ClipsActionRequested += (_, action) => _ = HandleClipsActionAsync(action);
-            StartClipsProcessIfNeeded();
-            StartClipsMonitorTimer();
-            RefreshSavedClipsList();
-            _ = RefreshClipsAudioDevicesAsync();
             _engineService.StateUpdated += (_, s) =>
             {
                 lock (_cachedStateLock)
@@ -172,10 +168,8 @@ namespace Audio_HD
                         s.MicRoute.DeviceState, s.MicRoute.LastError);
                     _cachedEngineState = (true, s.GameBypass, s.Preset, gInfo, mInfo, s.GameFootsteps);
                 }
-                if (s.Connected && CmbClipsGameAudio != null && CmbClipsGameAudio.ItemsSource == null)
-                {
-                    Dispatcher.BeginInvoke(() => _ = RefreshClipsAudioDevicesAsync());
-                }
+                if (s.Connected)
+                    Dispatcher.BeginInvoke(() => { if (ViewClips is { CmbGameAudio.ItemsSource: null }) _ = ViewClips.RefreshDevicesAsync(); });
             };
             InitializeComponent();
             DataContext = ViewModel;
@@ -241,6 +235,7 @@ namespace Audio_HD
                     ShellSection.Dashboard => "00_STUDIO",
                     ShellSection.Mixer => "03_MIXER",
                     ShellSection.Clips => "08_CLIPS",
+                    ShellSection.Studio => "09_STUDIO",
                     ShellSection.Routes => "06_RUTAS",
                     ShellSection.Settings => "05_AJUSTES",
                     _ => "00_STUDIO"
@@ -255,6 +250,7 @@ namespace Audio_HD
                     {
                         case "03_MIXER": ViewModel.Navigation.NavigateTo(ShellSection.Mixer); break;
                         case "08_CLIPS": ViewModel.Navigation.NavigateTo(ShellSection.Clips); break;
+                        case "09_STUDIO": ViewModel.Navigation.NavigateTo(ShellSection.Studio); break;
                         case "06_RUTAS": ViewModel.Navigation.NavigateTo(ShellSection.Routes); break;
                         case "05_AJUSTES": ViewModel.Navigation.NavigateTo(ShellSection.Settings); break;
                         default: SwitchTab(tag); break;
@@ -264,6 +260,15 @@ namespace Audio_HD
                 ViewNextGaming.NavigationRequested += (_, tag) => SwitchTab(tag);
                 ViewNextVoice.NavigationRequested += (_, tag) => SwitchTab(tag);
                 ViewNextMixer.NavigationRequested += (_, tag) => SwitchTab(tag);
+                ViewAudioStudio.Attach(_engineService, _sessionManager, _settingsService);
+                ViewClips.Attach(_engineService, ViewModel.Shell);
+                ViewStudio.BeforeRecording = () => ViewStudio.Activate(ViewClips.CmbGameAudio.ItemsSource, ViewClips.CmbGameAudio.SelectedIndex, ViewClips.CmbMicAudio.ItemsSource, ViewClips.CmbMicAudio.SelectedIndex);
+                var routes = new RouteControl(_engineService, _settingsService) { DefaultOutput = () => _sessionManager.DefaultDevice };
+                ViewRoutes.Attach(routes, _sessionManager, ViewAudioStudio, () => ViewClips.Recorded);
+                ViewSettings.Attach(_engineService, _settingsService, routes, ViewAudioStudio, ViewClips, ViewStudio);
+                ViewSettings.Go += (_, section) => ViewModel.Navigation.NavigateTo(section);
+                ViewSettings.EngineRestart += (_, _) => _ = RestartEngineAsync();
+                InitOverlay();
                 SwitchTab("00_STUDIO");
                 InitTrayIcon();
                 EnsureEngineConnected();
@@ -277,6 +282,12 @@ namespace Audio_HD
 
             this.Closing += (s, e) =>
             {
+                // Si el usuario pidió no seguir en segundo plano, cerrar la ventana apaga todo.
+                if (!_allowExit && !_settingsService.Load().CloseToTray)
+                {
+                    _allowExit = true;
+                    _engineClient?.ShutdownEngine();
+                }
                 if (!_allowExit)
                 {
                     e.Cancel = true;
@@ -284,6 +295,10 @@ namespace Audio_HD
                     return;
                 }
                 _trayIcon?.Dispose();
+                _overlay?.Close();
+                ViewClips.Shutdown();
+                ViewAudioStudio.Shutdown();
+                ViewStudio.Shutdown();
                 _engineWatchdogTimer?.Stop();
                 _engineService.Dispose();
                 _engineClient?.Dispose();
@@ -308,7 +323,8 @@ namespace Audio_HD
         {
             if (_trayIcon != null) return;
             var menu = new WinForms.ContextMenuStrip();
-            menu.Items.Add("Abrir Audio HD", null, (_, _) => Dispatcher.Invoke(() => { this.Show(); this.WindowState = WindowState.Normal; this.Activate(); EnsureEngineConnected(); }));
+            menu.Items.Add("Abrir Audio HD", null, (_, _) => Dispatcher.Invoke(ShowFromTray));
+            menu.Items.Add("Ventana sobre el juego", null, (_, _) => Dispatcher.BeginInvoke(ToggleOverlay));
             menu.Items.Add("Alternar Bypass", null, (_, _) => Dispatcher.Invoke(() => { _isBypassed = !_isBypassed; _ = _engineService.SetBypassAsync("game", _isBypassed); }));
             menu.Items.Add("Salir (solo UI)", null, (_, _) => Dispatcher.Invoke(() => { _allowExit = true; this.Close(); }));
             menu.Items.Add("Detener motor y salir", null, (_, _) => Dispatcher.Invoke(() => { _engineClient?.ShutdownEngine(); _allowExit = true; this.Close(); }));
@@ -326,7 +342,7 @@ namespace Audio_HD
                     _trayIcon.Icon = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
             }
             catch { }
-            _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(() => { this.Show(); this.WindowState = WindowState.Normal; this.Activate(); EnsureEngineConnected(); });
+            _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowFromTray);
         }
 
         private uint _foreignEnginePid;
@@ -437,11 +453,9 @@ namespace Audio_HD
             _foreignEnginePid = 0;
             ApplyEngineConnectResult(result.status, result.foreignPath, result.foreignPid,
                 result.gameBypass, result.getStateResponded);
-            RefreshRoutesUi();
+            if (_currentTab == "06_RUTAS") _ = ViewRoutes.LoadDevicesAsync();
         }
 
-        private int _routeHealthPollTick;
-        private bool _routesUpdatingUi;
         private uint _lastSyncedServerPid;
         private DispatcherTimer? _engineWatchdogTimer;
 
@@ -547,7 +561,8 @@ namespace Audio_HD
                         if (_lastSyncedServerPid != result.connectedPid)
                         {
                             _engineClient?.ResetMeters();
-                            if (_currentTab == "06_RUTAS") RefreshRoutesUi();
+                            _lastSyncedServerPid = result.connectedPid;
+                            if (_currentTab == "06_RUTAS") _ = ViewRoutes.LoadDevicesAsync();
                         }
                     }
                     else
@@ -625,327 +640,12 @@ namespace Audio_HD
 
             ApplyEngineConnectResult(result.status, result.foreignPath, result.foreignPid,
                 result.gameBypass, result.getStateResponded);
-            RefreshRoutesUi();
+            if (_currentTab == "06_RUTAS") _ = ViewRoutes.LoadDevicesAsync();
         }
 
         internal void OnRestartEngineClick(object sender, RoutedEventArgs e)
         {
             _ = RestartEngineAsync();
-        }
-
-        private void RefreshRoutesUi()
-        {
-            EnsureEngineConnected();
-            if (_engineClient == null || !_engineClient.IsConnected) return;
-            _routesUpdatingUi = true;
-            try
-            {
-                bool pidChanged = _lastSyncedServerPid != _engineClient.ConnectedServerPid;
-                string? savedGameIn = CmbRouteGameIn.SelectedValue as string;
-                string? savedGameOut = CmbRouteGameOut.SelectedValue as string;
-                string? savedMicIn = CmbRouteMicIn.SelectedValue as string;
-                string? savedMicOut = CmbRouteMicOut.SelectedValue as string;
-
-                bool listOk = _engineClient.ListDevices(out var cap, out var ren);
-                if (listOk)
-                {
-                    CmbRouteGameIn.DisplayMemberPath = "Name";
-                    CmbRouteGameIn.SelectedValuePath = "Id";
-                    CmbRouteGameOut.DisplayMemberPath = "Name";
-                    CmbRouteGameOut.SelectedValuePath = "Id";
-                    CmbRouteMicIn.DisplayMemberPath = "Name";
-                    CmbRouteMicIn.SelectedValuePath = "Id";
-                    CmbRouteMicOut.DisplayMemberPath = "Name";
-                    CmbRouteMicOut.SelectedValuePath = "Id";
-                    CmbRouteGameIn.Items.Clear();
-                    CmbRouteGameOut.Items.Clear();
-                    CmbRouteMicIn.Items.Clear();
-                    CmbRouteMicOut.Items.Clear();
-                    foreach (var d in cap) { CmbRouteGameIn.Items.Add(d); CmbRouteMicIn.Items.Add(d); }
-                    foreach (var d in ren) { CmbRouteGameOut.Items.Add(d); CmbRouteMicOut.Items.Add(d); }
-
-                    SelectDeviceCombo(CmbRouteGameIn, savedGameIn ?? "", "");
-                    SelectDeviceCombo(CmbRouteGameOut, savedGameOut ?? "", "");
-                    SelectDeviceCombo(CmbRouteMicIn, savedMicIn ?? "", "");
-                    SelectDeviceCombo(CmbRouteMicOut, savedMicOut ?? "", "");
-                }
-                bool stateOk = UpdateRouteHealthBadges(syncCombos: pidChanged);
-                if (listOk && stateOk)
-                {
-                    _lastSyncedServerPid = _engineClient.ConnectedServerPid;
-                }
-            }
-            finally
-            {
-                _routesUpdatingUi = false;
-            }
-        }
-
-        private static void SelectDeviceCombo(ComboBox combo, string id, string name)
-        {
-            if (!string.IsNullOrEmpty(id))
-            {
-                foreach (EngineDeviceInfo d in combo.Items)
-                {
-                    if (string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase)) { combo.SelectedItem = d; return; }
-                }
-            }
-            if (!string.IsNullOrEmpty(name))
-            {
-                foreach (EngineDeviceInfo d in combo.Items)
-                {
-                    if (d.Name.Contains(name, StringComparison.OrdinalIgnoreCase)) { combo.SelectedItem = d; return; }
-                }
-            }
-        }
-
-        private bool UpdateRouteHealthBadges(bool syncCombos = false)
-        {
-            (bool valid, bool gameBypass, string preset, RouteHealthInfo g, RouteHealthInfo m, float footsteps) snap;
-            lock (_cachedStateLock)
-            {
-                snap = _cachedEngineState;
-            }
-            if (!snap.valid) return false;
-            bool gameBypass = snap.gameBypass;
-            string preset = snap.preset;
-            var g = snap.g;
-            var m = snap.m;
-            float footsteps = snap.footsteps;
-
-            _routesUpdatingUi = true;
-            try
-            {
-                ChkRouteGameBypass.IsChecked = gameBypass;
-                SldRouteFootsteps.Value = footsteps;
-                TxtRouteFootsteps.Text = $"{footsteps:0} %";
-                foreach (ComboBoxItem item in CmbRoutePreset.Items)
-                {
-                    if (item.Content?.ToString() == preset) { CmbRoutePreset.SelectedItem = item; break; }
-                }
-                if (syncCombos || (g.Active && (CmbRouteGameIn.SelectedItem == null || CmbRouteGameOut.SelectedItem == null)))
-                {
-                    SelectDeviceCombo(CmbRouteGameIn, g.InputId, g.Input);
-                    SelectDeviceCombo(CmbRouteGameOut, g.OutputId, g.Output);
-                }
-                if (syncCombos || (m.Active && (CmbRouteMicIn.SelectedItem == null || CmbRouteMicOut.SelectedItem == null)))
-                {
-                    SelectDeviceCombo(CmbRouteMicIn, m.InputId, m.Input);
-                    SelectDeviceCombo(CmbRouteMicOut, m.OutputId, m.Output);
-                }
-
-                BtnRouteGameToggle.Content = g.Active ? "DETENER JUEGO" : "INICIAR JUEGO";
-                BtnRouteMicToggle.Content = m.Active ? "DETENER MICRÓFONO" : "INICIAR MICRÓFONO";
-
-                static System.Windows.Media.Brush HealthColor(RouteHealthInfo h)
-                {
-                    if (!h.Active && string.IsNullOrEmpty(h.LastError) && h.DeviceState == "ok")
-                        return new SolidColorBrush(System.Windows.Media.Color.FromRgb(102, 102, 102));
-                    if (h.HardGaps > 0 || h.Underruns > 0 || h.DeviceState == "missing" || !string.IsNullOrEmpty(h.LastError))
-                        return new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 60, 60));
-                    if (h.ConcealedEvents > 0 || h.DeviceState == "reopening")
-                        return new SolidColorBrush(System.Windows.Media.Color.FromRgb(235, 175, 45));
-                    return new SolidColorBrush(System.Windows.Media.Color.FromRgb(65, 200, 110));
-                }
-
-                IndRouteGameHealth.Fill = HealthColor(g);
-                TxtRouteGameHealth.Text = g.Active
-                    ? $"{g.DeviceState} · p50 {g.EngineP50Ms:0.0} ms · ocult {g.ConcealedEvents} · cortes {g.HardGaps}"
-                    : (string.IsNullOrEmpty(g.LastError) ? "Inactiva" : g.LastError);
-
-                IndRouteMicHealth.Fill = HealthColor(m);
-                TxtRouteMicHealth.Text = m.Active
-                    ? $"{m.DeviceState} · p50 {m.EngineP50Ms:0.0} / p95 {m.EngineP95Ms:0.0} ms · underruns {m.Underruns}"
-                    : (string.IsNullOrEmpty(m.LastError) ? "Inactiva" : m.LastError);
-                return true;
-            }
-            finally
-            {
-                _routesUpdatingUi = false;
-            }
-        }
-
-        private async void WaitRouteActiveAsync(bool isGame)
-        {
-            if (_engineClient == null) return;
-            for (int i = 0; i < 15; ++i)
-            {
-                await System.Threading.Tasks.Task.Delay(200);
-                if (_engineClient.TryGetState(out _, out _, out var g, out var m, out _))
-                {
-                    var h = isGame ? g : m;
-                    if (h.Active)
-                    {
-                        UpdateRouteHealthBadges(syncCombos: false);
-                        return;
-                    }
-                    if (!string.IsNullOrEmpty(h.LastError))
-                    {
-                        if (isGame) TxtRouteGameHealth.Text = h.LastError;
-                        else TxtRouteMicHealth.Text = h.LastError;
-                    }
-                }
-            }
-            UpdateRouteHealthBadges(syncCombos: false);
-        }
-
-        private void RefreshCachedEngineState()
-        {
-            var client = _engineClient;
-            if (client != null && client.IsConnected)
-            {
-                CacheGetStateJson(client.SendCommand("{\"version\":1,\"cmd\":\"get_state\"}", 1000));
-            }
-        }
-
-        private async void OnRouteGameToggleClick(object sender, RoutedEventArgs e)
-        {
-            bool stopping = BtnRouteGameToggle.Content?.ToString() == "DETENER JUEGO";
-            var input = CmbRouteGameIn.SelectedItem as EngineDeviceInfo;
-            var output = CmbRouteGameOut.SelectedItem as EngineDeviceInfo;
-            string preset = (CmbRoutePreset.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "competitive-fps";
-
-            if (!stopping && (input == null || output == null))
-            {
-                TxtRouteGameHealth.Text = "Selecciona entrada y salida";
-                return;
-            }
-
-            if (stopping)
-            {
-                // Keep route stop behavior unchanged
-            }
-            else if (input != null && output != null)
-            {
-                var uiSettings = _settingsService.Load();
-                uiSettings.GameInputId = input.Id;
-                uiSettings.GameOutputId = output.Id;
-                _settingsService.Save(uiSettings);
-            }
-            var res = await System.Threading.Tasks.Task.Run(() =>
-            {
-                var status = EnsureEngineConnectedCore(out string? fp, out uint fpid, out bool gb, out bool okState);
-                if (status != ConnectStatus.Connected || _engineClient == null || !_engineClient.IsConnected)
-                {
-                    return (connected: false, status, fp, fpid, gb, okState, okOp: false, err: (string?)null);
-                }
-                if (stopping)
-                {
-                    _engineClient.StopRoute("game");
-                    RefreshCachedEngineState();
-                    return (connected: true, status, fp, fpid, gb, okState, okOp: true, err: (string?)null);
-                }
-                bool started = _engineClient.StartRoute("game", input!.Name, output!.Name, out string? err, preset, "stable", input.Id, output.Id);
-                RefreshCachedEngineState();
-                return (connected: true, status, fp, fpid, gb, okState, okOp: started, err);
-            });
-
-            ApplyEngineConnectResult(res.status, res.fp, res.fpid, res.gb, res.okState);
-            if (!res.connected)
-            {
-                TxtRouteGameHealth.Text = _foreignEnginePid != 0 ? "Motor ajeno activo" : "Motor no conectado";
-                return;
-            }
-            if (!stopping && !res.okOp)
-            {
-                IndRouteGameHealth.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 60, 60));
-                TxtRouteGameHealth.Text = res.err ?? "No se pudo iniciar la ruta";
-                BtnRouteGameToggle.Content = "INICIAR JUEGO";
-            }
-            else
-            {
-                UpdateRouteHealthBadges(syncCombos: false);
-            }
-        }
-
-        private async void OnRouteMicToggleClick(object sender, RoutedEventArgs e)
-        {
-            bool stopping = BtnRouteMicToggle.Content?.ToString() == "DETENER MICRÓFONO";
-            var input = CmbRouteMicIn.SelectedItem as EngineDeviceInfo;
-            var output = CmbRouteMicOut.SelectedItem as EngineDeviceInfo;
-
-            if (!stopping && (input == null || output == null))
-            {
-                TxtRouteMicHealth.Text = "Selecciona entrada y salida";
-                return;
-            }
-
-            if (!stopping && input != null && output != null)
-            {
-                var uiSettings = _settingsService.Load();
-                uiSettings.MicInputId = input.Id;
-                uiSettings.MicOutputId = output.Id;
-                _settingsService.Save(uiSettings);
-            }
-            var res = await System.Threading.Tasks.Task.Run(() =>
-            {
-                var status = EnsureEngineConnectedCore(out string? fp, out uint fpid, out bool gb, out bool okState);
-                if (status != ConnectStatus.Connected || _engineClient == null || !_engineClient.IsConnected)
-                {
-                    return (connected: false, status, fp, fpid, gb, okState, okOp: false, err: (string?)null);
-                }
-                if (stopping)
-                {
-                    _engineClient.StopRoute("mic");
-                    RefreshCachedEngineState();
-                    return (connected: true, status, fp, fpid, gb, okState, okOp: true, err: (string?)null);
-                }
-                bool started = _engineClient.StartRoute("mic", input!.Name, output!.Name, out string? err, inputId: input.Id, outputId: output.Id);
-                RefreshCachedEngineState();
-                return (connected: true, status, fp, fpid, gb, okState, okOp: started, err);
-            });
-
-            ApplyEngineConnectResult(res.status, res.fp, res.fpid, res.gb, res.okState);
-            if (!res.connected)
-            {
-                TxtRouteMicHealth.Text = _foreignEnginePid != 0 ? "Motor ajeno activo" : "Motor no conectado";
-                return;
-            }
-            if (!stopping && !res.okOp)
-            {
-                IndRouteMicHealth.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 60, 60));
-                TxtRouteMicHealth.Text = res.err ?? "No se pudo iniciar el micrófono";
-                BtnRouteMicToggle.Content = "INICIAR MICRÓFONO";
-            }
-            else
-            {
-                UpdateRouteHealthBadges(syncCombos: false);
-            }
-        }
-
-        private async void OnRoutePresetChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_routesUpdatingUi || _engineClient == null) return;
-            if (CmbRoutePreset.SelectedItem is ComboBoxItem item && item.Content is string preset)
-            {
-                await _engineService.LoadPresetAsync(preset);
-            }
-        }
-
-        private async void OnRouteFootstepsChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            if (TxtRouteFootsteps != null) TxtRouteFootsteps.Text = $"{e.NewValue:0} %";
-            if (_routesUpdatingUi || _engineClient == null) return;
-            await _engineService.SetParamAsync("game", "footsteps", e.NewValue);
-        }
-
-        private async void OnRouteBypassChanged(object sender, RoutedEventArgs e)
-        {
-            if (_routesUpdatingUi || _engineClient == null) return;
-            await _engineService.SetBypassAsync("game", ChkRouteGameBypass.IsChecked == true);
-        }
-
-        private async void OnRouteMicBypassChanged(object sender, RoutedEventArgs e)
-        {
-            if (_routesUpdatingUi || _engineClient == null) return;
-            await _engineService.SetBypassAsync("mic", ChkRouteMicBypass.IsChecked == true);
-        }
-
-        private void OnOpenRoutesFromSettingsClick(object sender, RoutedEventArgs e) => SwitchTab("06_RUTAS");
-
-        private void OnOpenLegacyViewClick(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { Tag: string tag }) SwitchTab(tag);
         }
 
         // =========================================================================
@@ -986,41 +686,9 @@ namespace Audio_HD
 
         private void PopulateAudioDevices()
         {
-            if (CmbSettingsDevice == null) return;
-
             _audioDevices = AudioDeviceEnumerator.GetActiveOutputDevices();
-            CmbSettingsDevice.Items.Clear();
-
-            foreach (var dev in _audioDevices)
-            {
-                CmbSettingsDevice.Items.Add(dev.Name);
-            }
-
-            if (CmbSettingsDevice.Items.Count > 0)
-            {
-                int usbIdx = _audioDevices.FindIndex(d => d.Name.Contains("USB", StringComparison.OrdinalIgnoreCase) || d.Name.Contains("HyperX", StringComparison.OrdinalIgnoreCase) || d.Name.Contains("DT", StringComparison.OrdinalIgnoreCase));
-                CmbSettingsDevice.SelectedIndex = usbIdx >= 0 ? usbIdx : 0;
-                
-                string devName = _audioDevices[CmbSettingsDevice.SelectedIndex].Name;
-                if (TxtHeaderOutputDevice != null) TxtHeaderOutputDevice.Text = devName;
-            }
-        }
-
-        private void OnDeviceSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isUpdatingUi || _apoManager == null || _profileManager == null || CmbSettingsDevice == null) return;
-            if (CmbSettingsDevice.SelectedIndex >= 0 && CmbSettingsDevice.SelectedIndex < _audioDevices.Count)
-            {
-                var selected = _audioDevices[CmbSettingsDevice.SelectedIndex];
-                _currentSelectedDeviceId = selected.Id;
-                _apoManager.SelectedDeviceId = selected.Id;
-                _sessionManager.SelectedDeviceId = selected.Id;
-
-                if (TxtHeaderOutputDevice != null) TxtHeaderOutputDevice.Text = selected.Name;
-
-                var prof = _profileManager.GetActiveProfile();
-                _apoManager.ExportToApo(prof, _currentSelectedDeviceId, _isBypassed);
-            }
+            int usb = _audioDevices.FindIndex(d => d.Name.Contains("USB", StringComparison.OrdinalIgnoreCase) || d.Name.Contains("HyperX", StringComparison.OrdinalIgnoreCase) || d.Name.Contains("DT", StringComparison.OrdinalIgnoreCase));
+            if (_audioDevices.Count > 0) TxtHeaderOutputDevice.Text = _audioDevices[Math.Max(0, usb)].Name;
         }
 
         // =========================================================================
@@ -1042,15 +710,16 @@ namespace Audio_HD
             if (View02Plot != null) View02Plot.Visibility = Visibility.Collapsed;
             if (View03Mixer != null) View03Mixer.Visibility = Visibility.Collapsed;
             if (View04Microphone != null) View04Microphone.Visibility = Visibility.Collapsed;
-            if (View05Settings != null) View05Settings.Visibility = Visibility.Collapsed;
-            if (View06Routes != null) View06Routes.Visibility = Visibility.Collapsed;
+            if (ViewSettings != null) ViewSettings.Visibility = Visibility.Collapsed;
+            if (ViewRoutes != null) ViewRoutes.Visibility = Visibility.Collapsed;
             if (View07Capture != null) View07Capture.Visibility = Visibility.Collapsed;
             if (ViewAudioStudio != null) ViewAudioStudio.Visibility = Visibility.Collapsed;
             if (ViewNextHome != null) ViewNextHome.Visibility = Visibility.Collapsed;
             if (ViewNextGaming != null) ViewNextGaming.Visibility = Visibility.Collapsed;
             if (ViewNextVoice != null) ViewNextVoice.Visibility = Visibility.Collapsed;
             if (ViewNextMixer != null) ViewNextMixer.Visibility = Visibility.Collapsed;
-            if (ViewClipsPlaceholder != null) ViewClipsPlaceholder.Visibility = Visibility.Collapsed;
+            if (ViewClips != null) ViewClips.Visibility = Visibility.Collapsed;
+            if (ViewStudio != null) ViewStudio.Visibility = Visibility.Collapsed;
 
             if (_engineClient is { IsConnected: true })
             {
@@ -1121,15 +790,14 @@ namespace Audio_HD
                     else RefreshMicrophoneUi();
                     break;
                 case "05_AJUSTES":
-                    if (View05Settings != null) View05Settings.Visibility = Visibility.Visible;
+                    if (ViewSettings != null) ViewSettings.Visibility = Visibility.Visible;
                     NavTabSettings.IsChecked = true;
                     if (TxtBottomHint != null) TxtBottomHint.Text = "LOS CAMBIOS SE APLICAN AL INSTANTE · NO HACE FALTA GUARDAR";
                     break;
                 case "06_RUTAS":
-                    if (View06Routes != null) View06Routes.Visibility = Visibility.Visible;
+                    if (ViewRoutes != null) ViewRoutes.Visibility = Visibility.Visible;
                     NavTabRoutes.IsChecked = true;
                     if (TxtBottomHint != null) TxtBottomHint.Text = "Motor nativo C++ · Rutas de juego y micrófono";
-                    RefreshRoutesUi();
                     break;
                 case "07_CAPTURA":
                     if (View07Capture != null) View07Capture.Visibility = Visibility.Visible;
@@ -1138,8 +806,16 @@ namespace Audio_HD
                     if (TxtBottomHint != null) TxtBottomHint.Text = "Capture Studio · Sección reservada (sin funciones simuladas)";
                     break;
                 case "08_CLIPS":
-                    if (ViewClipsPlaceholder != null) ViewClipsPlaceholder.Visibility = Visibility.Visible;
-                    if (TxtBottomHint != null) TxtBottomHint.Text = "Clips · En desarrollo (UI-05)";
+                    if (ViewClips != null)
+                    {
+                        ViewClips.Visibility = Visibility.Visible;
+                        _ = ViewClips.RefreshListAsync();
+                    }
+                    break;
+                case "studio":
+                case "09_STUDIO":
+                    if (ViewStudio != null) ViewStudio.Visibility = Visibility.Visible;
+                    ViewStudio?.Activate(ViewClips.CmbGameAudio.ItemsSource, ViewClips.CmbGameAudio.SelectedIndex, ViewClips.CmbMicAudio.ItemsSource, ViewClips.CmbMicAudio.SelectedIndex);
                     break;
             }
         }
@@ -2721,17 +2397,11 @@ namespace Audio_HD
                         if (_currentTab == "00_STUDIO")
                         {
                             ViewModel.Studio.UpdateMeters(em);
+                            ViewAudioStudio.UpdateMeters(em);
                         }
                         if (_currentTab == "06_RUTAS")
                         {
-                            PbGameIn.Value = Math.Clamp(Math.Max(em.GameInputPeakL, em.GameInputPeakR), 0f, 1f);
-                            PbGameOut.Value = Math.Clamp(engOut, 0f, 1f);
-                            PbGameGr.Value = Math.Clamp(em.GameGainReductionDb, 0f, 24f);
-                            PbMicIn.Value = Math.Clamp(em.MicInputPeak, 0f, 1f);
-                            PbMicOut.Value = Math.Clamp(em.MicOutputPeak, 0f, 1f);
-                            PbMicGr.Value = Math.Clamp(em.MicGainReductionDb, 0f, 24f);
-                            if ((++_routeHealthPollTick % 15) == 0 && !_watchdogChecking && _consecutiveWatchdogTimeouts == 0)
-                                UpdateRouteHealthBadges();
+                            ViewRoutes.Voiced = (em.MicInputPeak, em.MicOutputPeak);
                         }
                     }
                     if (showOutputMeters)
@@ -3170,29 +2840,8 @@ namespace Audio_HD
             _clockTimer.Tick += (s, e) =>
             {
                 if (TxtClock != null) TxtClock.Text = DateTime.Now.ToString("HH:mm:ss");
-                var elapsed = DateTime.Now - _sessionStartTime;
-                if (TxtDiagSessionTime != null)
-                {
-                    TxtDiagSessionTime.Text = $"Tiempo de sesión · {elapsed:hh\\:mm\\:ss}";
-                }
             };
             _clockTimer.Start();
-        }
-
-        private void OnSampleRateClick(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button btn) return;
-            if (BtnSample44 != null) BtnSample44.Background = BrushBgMain;
-            if (BtnSample48 != null) BtnSample48.Background = BrushBgMain;
-            if (BtnSample96 != null) BtnSample96.Background = BrushBgMain;
-
-            btn.Background = BrushBgDark;
-            btn.Foreground = BrushTextWhite;
-        }
-
-        private void OnTestToneClick(object sender, RoutedEventArgs e)
-        {
-            MessageBox.Show("Tono de prueba de 1 kHz generado a través del endpoint activo para verificación acústica.", "Calibración Táctica", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void OnLoadPresetClick(object sender, RoutedEventArgs e)
@@ -3204,13 +2853,6 @@ namespace Audio_HD
                 UpdateUiFromActiveProfile();
                 MessageBox.Show($"Programa {pid.ToUpper()} cargado exitosamente.", "SONDA · MK I", MessageBoxButton.OK, MessageBoxImage.Information);
             }
-        }
-
-        private void OnFactoryResetClick(object sender, RoutedEventArgs e)
-        {
-            InitChannelStates();
-            UpdateUiFromActiveProfile();
-            MessageBox.Show("Parámetros de fábrica restaurados.", "SONDA · MK I", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void OnMonitorToggleClick(object sender, RoutedEventArgs e) => SetBypass(sender == BtnMonitorA);
@@ -3316,232 +2958,71 @@ namespace Audio_HD
 
         private void OnCloseClick(object sender, RoutedEventArgs e)
         {
-            StopClipsProcess();
+            // Cerrar solo oculta en la bandeja: Clips sigue activo hasta salir de la app.
             this.Close();
-        }
-
-        private System.Diagnostics.Process? _clipsProcess;
-
-        private void StartClipsProcessIfNeeded()
-        {
-            try
-            {
-                if (System.Diagnostics.Process.GetProcessesByName("AudioHD.Clips").Length > 0) return;
-                string exe = System.IO.Path.Combine(AppContext.BaseDirectory, "AudioHD.Clips.exe");
-                if (!File.Exists(exe)) return;
-                _clipsProcess = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe)
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
-                });
-            }
-            catch { }
-        }
-
-        private void StopClipsProcess()
-        {
-            try
-            {
-                _ = SendClipsCommandAsync("{\"version\":1,\"cmd\":\"shutdown\"}");
-                if (_clipsProcess is { HasExited: false }) _clipsProcess.Kill();
-            }
-            catch { }
-        }
-
-        private void StartClipsMonitorTimer()
-        {
-            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-            timer.Tick += async (_, _) =>
-            {
-                string? resp = await System.Threading.Tasks.Task.Run(() => SendClipsCommandSync("{\"version\":1,\"cmd\":\"get_state\"}"));
-                if (string.IsNullOrWhiteSpace(resp))
-                {
-                    ViewModel.Shell.UpdateClipsState(false, false, 0, 0, 0, null, 0);
-                    return;
-                }
-                try
-                {
-                    using var doc = System.Text.Json.JsonDocument.Parse(resp);
-                    var r = doc.RootElement;
-                    bool armed = r.TryGetProperty("armed", out var a) && a.GetBoolean();
-                    double sec = r.TryGetProperty("buffer_seconds", out var bs) ? bs.GetDouble() : 0;
-                    double fps = r.TryGetProperty("actual_fps", out var f) ? f.GetDouble() : 0;
-                    double ram = r.TryGetProperty("ram_mb", out var rm) ? rm.GetDouble() : 0;
-                    string? path = null;
-                    ulong bytes = 0;
-                    if (r.TryGetProperty("last_clip", out var lc))
-                    {
-                        if (lc.TryGetProperty("path", out var p)) path = p.GetString();
-                        if (lc.TryGetProperty("size_bytes", out var sb)) bytes = sb.GetUInt64();
-                    }
-                    ViewModel.Shell.UpdateClipsState(true, armed, sec, fps, ram, path, bytes);
-                }
-                catch { }
-            };
-            timer.Start();
         }
 
         private async System.Threading.Tasks.Task HandleClipsActionAsync(string action)
         {
-            if (action == "restart")
-            {
-                try
-                {
-                    foreach (var p in System.Diagnostics.Process.GetProcessesByName("AudioHD.Clips")) p.Kill();
-                    foreach (var p in System.Diagnostics.Process.GetProcessesByName("ffmpeg")) p.Kill();
-                }
-                catch { }
-                StartClipsProcessIfNeeded();
-                return;
-            }
-            string cmd = action switch
-            {
-                "arm" => "{\"version\":1,\"cmd\":\"arm\"}",
-                "disarm" => "{\"version\":1,\"cmd\":\"disarm\"}",
-                "save_clip" => "{\"version\":1,\"cmd\":\"save_clip\"}",
-                _ => "{\"version\":1,\"cmd\":\"get_state\"}"
-            };
-            await SendClipsCommandAsync(cmd);
-            if (action == "save_clip") RefreshSavedClipsList();
+            if (action is "arm" or "disarm") await ViewClips.SetArmedAsync(action == "arm");
+            if (action == "save_clip") await ViewClips.SaveNowAsync();
         }
 
-        private async System.Threading.Tasks.Task RefreshClipsAudioDevicesAsync()
+        // ---------------------------------------------------------------- ventana sobre el juego
+
+        private const int OverlayHotkey = 0x4148;
+        private Views.OverlayWindow? _overlay;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr window, int id);
+
+        private void InitOverlay()
         {
-            var res = await _engineService.ListDevicesAsync();
-            if (!res.Ok) return;
-            Dispatcher.Invoke(() =>
+            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            System.Windows.Interop.HwndSource.FromHwnd(handle)?.AddHook((IntPtr _, int message, IntPtr id, IntPtr _, ref bool handled) =>
             {
-                if (CmbClipsGameAudio != null)
-                {
-                    CmbClipsGameAudio.ItemsSource = res.Render;
-                    int idx = res.Render.FindIndex(d => d.Name.Contains("HyperX", StringComparison.OrdinalIgnoreCase));
-                    CmbClipsGameAudio.SelectedIndex = idx >= 0 ? idx : (res.Render.Count > 0 ? 0 : -1);
-                }
-                if (CmbClipsMicAudio != null)
-                {
-                    CmbClipsMicAudio.ItemsSource = res.Capture;
-                    int idx = res.Capture.FindIndex(d => d.Name.Contains("CABLE Output", StringComparison.OrdinalIgnoreCase));
-                    if (idx < 0) idx = res.Capture.FindIndex(d => d.Name.Contains("JBL", StringComparison.OrdinalIgnoreCase));
-                    CmbClipsMicAudio.SelectedIndex = idx >= 0 ? idx : (res.Capture.Count > 0 ? 0 : -1);
-                }
+                if (message == 0x0312 && id == OverlayHotkey) { handled = true; ToggleOverlay(); }
+                return IntPtr.Zero;
             });
+            void Register(string keys)
+            {
+                UnregisterHotKey(handle, OverlayHotkey);
+                uint modifiers = 0x4000u | (keys.Contains("Alt") ? 1u : 0) | (keys.Contains("Ctrl") ? 2u : 0);
+                ViewClips.ShowHotkey(keys != "Ninguno" && RegisterHotKey(handle, OverlayHotkey, modifiers, keys.EndsWith("F9") ? 0x78u : 'G'));
+            }
+            ViewClips.HotkeyChanged += (_, keys) => Register(keys);
+            ViewClips.OverlayRequested += (_, _) => ToggleOverlay();
+            Register(ViewClips.Settings.Hotkey);
         }
 
-        private sealed record SavedClipCard(string FileName, string FullPath, string MetaText, string? ThumbnailPath);
-
-        private void RefreshSavedClipsList()
+        private void ToggleOverlay()
         {
-            _ = System.Threading.Tasks.Task.Run(() =>
+            if (_overlay == null)
             {
-                try
+                _overlay = new Views.OverlayWindow(ViewClips, ViewAudioStudio, ViewStudio, ReadMetersForOverlay);
+                _overlay.ClipOpened += (_, clip) =>
                 {
-                    string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "AudioHD_Clips");
-                    if (!Directory.Exists(dir)) return;
-                    string thumbDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AudioHD_Thumbs");
-                    Directory.CreateDirectory(thumbDir);
-
-                    var files = new DirectoryInfo(dir).GetFiles("*.mp4");
-                    Array.Sort(files, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
-                    var cards = new System.Collections.Generic.List<SavedClipCard>();
-                    string ffmpegExe = @"D:\Dev\ffmpeg\bin\ffmpeg.exe";
-
-                    foreach (var f in files)
-                    {
-                        string thumb = System.IO.Path.Combine(thumbDir, System.IO.Path.GetFileNameWithoutExtension(f.Name) + ".jpg");
-                        if (!File.Exists(thumb) && File.Exists(ffmpegExe) && f.Length > 1024)
-                        {
-                            try
-                            {
-                                using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ffmpegExe,
-                                    $"-y -hide_banner -loglevel error -ss 00:00:01 -i \"{f.FullName}\" -vframes 1 -q:v 5 -vf scale=240:-1 \"{thumb}\"")
-                                {
-                                    UseShellExecute = false,
-                                    CreateNoWindow = true,
-                                    WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
-                                });
-                                p?.WaitForExit(3000);
-                            }
-                            catch { }
-                        }
-                        string? validThumb = File.Exists(thumb) ? thumb : null;
-                        string meta = $"{f.LastWriteTime:dd/MM/yyyy HH:mm} · {f.Length / (1024.0 * 1024.0):0.0} MB";
-                        cards.Add(new SavedClipCard(f.Name, f.FullName, meta, validThumb));
-                    }
-
-                    Dispatcher.Invoke(() =>
-                    {
-                        if (LstSavedClips != null) LstSavedClips.ItemsSource = cards;
-                    });
-                }
-                catch { }
-            });
-        }
-
-        private void OnClipCardClick(object sender, MouseButtonEventArgs e)
-        {
-            if (sender is FrameworkElement { Tag: string path } && File.Exists(path))
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+                    ShowFromTray();
+                    ViewModel.Navigation.NavigateTo(ShellSection.Clips);
+                    ViewClips.Select(clip);
+                };
             }
+            _overlay.Toggle();
         }
 
-        private void OnClipsRefreshListClick(object sender, RoutedEventArgs e) => RefreshSavedClipsList();
-
-        private void OnClipsOpenFolderClick(object sender, RoutedEventArgs e)
+        /// <summary>El Mixer solo se actualiza a la vista; con otra pantalla o minimizado lo mueve la ventana sobre el juego.</summary>
+        private void ReadMetersForOverlay()
         {
-            string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "AudioHD_Clips");
-            Directory.CreateDirectory(dir);
-            System.Diagnostics.Process.Start("explorer.exe", dir);
+            if (_currentTab == "00_STUDIO" && WindowState != WindowState.Minimized) return;
+            if (_engineClient != null && _engineClient.TryReadMeters(out var em)) ViewAudioStudio.UpdateMeters(em);
         }
 
-        private async void OnClipsApplyAudioClick(object sender, RoutedEventArgs e)
+        private void ShowFromTray()
         {
-            string g = (CmbClipsGameAudio?.SelectedItem as EngineDeviceInfo)?.Name ?? "";
-            string m = (CmbClipsMicAudio?.SelectedItem as EngineDeviceInfo)?.Name ?? "";
-            string qTag = (CmbClipsQuality?.SelectedItem as ComboBoxItem)?.Tag as string ?? "discord_20mb";
-            int dur = int.TryParse((CmbClipsDuration?.SelectedItem as ComboBoxItem)?.Tag as string, out int d) ? d : 30;
-            var (w, h, fps, br) = qTag switch
-            {
-                "ligero" => (1280, 720, 30, 2500),
-                "alta" => (1920, 1080, 60, 8000),
-                _ => (1280, 720, 60, 4800)
-            };
-            string json = System.Text.Json.JsonSerializer.Serialize(new
-            {
-                version = 1,
-                cmd = "set_config",
-                preset = qTag,
-                duration_s = dur,
-                width = w,
-                height = h,
-                fps,
-                bitrate_kbps = br,
-                game_audio_device = g,
-                mic_audio_device = m
-            });
-            await SendClipsCommandAsync(json);
-        }
-
-        private static System.Threading.Tasks.Task<string?> SendClipsCommandAsync(string json) =>
-            System.Threading.Tasks.Task.Run(() => SendClipsCommandSync(json));
-
-        private static string? SendClipsCommandSync(string json)
-        {
-            try
-            {
-                using var pipe = new System.IO.Pipes.NamedPipeClientStream(".", "audiohd_clips", System.IO.Pipes.PipeDirection.InOut);
-                pipe.Connect(400);
-                var utf8 = new System.Text.UTF8Encoding(false);
-                using var w = new StreamWriter(pipe, utf8, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
-                using var r = new StreamReader(pipe, utf8, leaveOpen: true);
-                w.WriteLine(json);
-                return r.ReadLine();
-            }
-            catch
-            {
-                return null;
-            }
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+            EnsureEngineConnected();
         }
     }
 }

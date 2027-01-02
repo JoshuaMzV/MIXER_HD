@@ -20,6 +20,8 @@ public sealed class SettingsService
             "AudioHD", "ui_settings.json");
     }
 
+    public string Folder => Path.GetDirectoryName(_settingsPath)!;
+
     public UiSettingsModel Load()
     {
         try

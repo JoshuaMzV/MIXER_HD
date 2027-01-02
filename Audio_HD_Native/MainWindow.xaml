@@ -11,13 +11,13 @@
         Background="{StaticResource BgMain}"
         Foreground="{StaticResource TextDark}"
         UseLayoutRounding="True"
-        FontFamily="Segoe UI"
+        FontFamily="Bahnschrift, Segoe UI"
         WindowStyle="None"
         AllowsTransparency="False"
         ResizeMode="CanResizeWithGrip">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="40" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+        <WindowChrome CaptionHeight="42" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
@@ -28,7 +28,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Surface" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6" Padding="12,11">
+                        <Border x:Name="Surface" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="2" Padding="12,11">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -55,7 +55,7 @@
                                 <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" Background="{StaticResource AccentOrange}" CornerRadius="2"/></ControlTemplate></RepeatButton.Template>
                             </RepeatButton></Track.DecreaseRepeatButton>
                             <Track.Thumb><Thumb Width="14" Cursor="Hand">
-                                <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Width="14" Height="14" Background="{StaticResource TextDark}" CornerRadius="7" BorderThickness="2" BorderBrush="{StaticResource AccentOrange}"/></ControlTemplate></Thumb.Template>
+                                <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Width="14" Height="14" Background="{StaticResource TextDark}" CornerRadius="2" BorderThickness="2" BorderBrush="{StaticResource AccentOrange}"/></ControlTemplate></Thumb.Template>
                             </Thumb></Track.Thumb>
                             <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
                         </Track>
@@ -65,9 +65,6 @@
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value></Setter>
-        </Style>
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
         </Style>
         <Style TargetType="ComboBoxItem">
             <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
@@ -87,7 +84,7 @@
             <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderDark}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Padding" Value="10,5"/>
@@ -95,7 +92,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border CornerRadius="4" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                        <Border CornerRadius="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -119,7 +116,7 @@
             <Setter Property="Foreground" Value="{StaticResource TextDark}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderDark}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Padding" Value="8,4"/>
@@ -174,7 +171,7 @@
                         <Track x:Name="PART_Track" Orientation="Vertical">
                             <Track.Thumb><Thumb Height="20" Cursor="SizeNS">
                                 <Thumb.Template><ControlTemplate TargetType="Thumb">
-                                    <Border Width="34" Height="20" Background="#64717D" CornerRadius="4" BorderThickness="1" BorderBrush="#99A5B1">
+                                    <Border Width="34" Height="20" Background="#64717D" CornerRadius="2" BorderThickness="1" BorderBrush="#99A5B1">
                                         <Border Height="3" Background="{StaticResource AccentOrange}" VerticalAlignment="Center"/>
                                     </Border>
                                 </ControlTemplate></Thumb.Template>
@@ -189,30 +186,39 @@
     <Grid Background="{StaticResource BgMain}">
         <Grid.LayoutTransform><ScaleTransform x:Name="ConsoleScale"/></Grid.LayoutTransform>
         <Grid.RowDefinitions>
-            <RowDefinition Height="30"/> <!-- Slim Window Caption Bar -->
+            <RowDefinition Height="0"/>  <!-- Los botones de ventana van sobre la barra del Shell -->
             <RowDefinition Height="*"/>  <!-- UI-01 AppShellView -->
             <RowDefinition Height="0"/>  <!-- Legacy elements kept collapsed for transition -->
         </Grid.RowDefinitions>
 
-        <!-- SLIM WINDOW CAPTION BAR (Min/Max/Close) -->
-        <Border Grid.Row="0" Background="{StaticResource BgSidebar}" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1" Padding="14,0">
-            <DockPanel LastChildFill="True">
-                <TextBlock Text="Audio HD" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Content="—" Width="30" Height="24" Background="Transparent" Foreground="{StaticResource TextMuted}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand" Click="OnMinimizeClick"/>
-                    <Button Content="▢" Width="30" Height="24" Background="Transparent" Foreground="{StaticResource TextMuted}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand" Click="OnMaximizeClick"/>
-                    <Button Content="✕" Width="30" Height="24" Background="Transparent" Foreground="{StaticResource TextMuted}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand" Click="OnCloseClick"/>
-                </StackPanel>
-                <Border/>
-            </DockPanel>
-        </Border>
-
-        <!-- UI-01 MODULAR APP SHELL (Sidebar 204px + TopBar 52px + BottomBar 32px) -->
+        <!-- UI-01 MODULAR APP SHELL (barra superior 42px + estado 26px) -->
         <shell:AppShellView x:Name="MainShell" Grid.Row="1" DataContext="{Binding Shell}"/>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="42" WindowChrome.IsHitTestVisibleInChrome="True">
+            <StackPanel.Resources>
+                <Style TargetType="Button">
+                    <Setter Property="Width" Value="44"/>
+                    <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+                    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+                    <Setter Property="FontSize" Value="10"/>
+                    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource BgElevated}"/></Trigger></ControlTemplate.Triggers>
+                    </ControlTemplate></Setter.Value></Setter>
+                </Style>
+            </StackPanel.Resources>
+            <Button Content="&#xE921;" Click="OnMinimizeClick" AutomationProperties.Name="Minimizar"/>
+            <Button Content="&#xE922;" Click="OnMaximizeClick" AutomationProperties.Name="Maximizar"/>
+            <Button Content="&#xE8BB;" Click="OnCloseClick" AutomationProperties.Name="Cerrar"/>
+        </StackPanel>
 
         <!-- DYNAMIC VIEW CONTAINER (alineado exactamente al área central del Shell) -->
-        <Grid Grid.Row="1" Margin="204,52,0,32" Background="{StaticResource BgMain}">
+        <Grid Grid.Row="1" Margin="0,42,0,26" Background="{StaticResource BgMain}">
             <Grid Background="{StaticResource BgMain}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 
                 <!-- ========================================================================= -->
                 <!-- VIEW 01: SEÑAL (FLUJO DE CADENA)                                          -->
@@ -239,7 +245,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Box 1: FUENTES (Tarjetas Minimalistas Redondeadas con Luz Simulada Dinámica) -->
-                        <Border Grid.Column="0" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12">
+                        <Border Grid.Column="0" Background="{StaticResource BgCard}" CornerRadius="2" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -249,7 +255,7 @@
                                 
                                 <StackPanel Grid.Row="1" VerticalAlignment="Center">
                                     <!-- GAME Source -->
-                                    <Border Name="CardSrcGame" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                    <Border Name="CardSrcGame" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Padding="10,7" Margin="0,0,0,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -268,7 +274,7 @@
                                     </Border>
 
                                     <!-- CHAT Source -->
-                                    <Border Name="CardSrcChat" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                    <Border Name="CardSrcChat" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Padding="10,7" Margin="0,0,0,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -286,7 +292,7 @@
                                     </Border>
 
                                     <!-- VOICE Source -->
-                                    <Border Name="CardSrcVoice" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                    <Border Name="CardSrcVoice" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Padding="10,7" Margin="0,0,0,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -304,7 +310,7 @@
                                     </Border>
 
                                     <!-- MUSIC Source -->
-                                    <Border Name="CardSrcMusic" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                    <Border Name="CardSrcMusic" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Padding="10,7" Margin="0,0,0,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -322,7 +328,7 @@
                                     </Border>
 
                                     <!-- BROWSER Source -->
-                                    <Border Name="CardSrcBrowser" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,7">
+                                    <Border Name="CardSrcBrowser" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Padding="10,7" Margin="0,0,0,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -340,7 +346,7 @@
                                     </Border>
 
                                     <!-- SYSTEM Source -->
-                                    <Border Name="CardSrcSystem" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="5" Padding="10,7">
+                                    <Border Name="CardSrcSystem" Background="{StaticResource BgMain}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Padding="10,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -360,7 +366,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Grid.Column="1" CornerRadius="8" Padding="18" Margin="10,0" Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1">
+                        <Border Grid.Column="1" CornerRadius="2" Padding="18" Margin="10,0" Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <TextBlock Text="Analizador de salida" FontSize="20" FontWeight="SemiBold"/>
@@ -382,7 +388,7 @@
                             </Grid>
                         </Border>
                         <!-- Box 3: SALIDA (VU Meter Agrandado a 160px con MAESTRO y LEDs Bajados y Sin Duplicidad) -->
-                        <Border Grid.Column="2" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14,10">
+                        <Border Grid.Column="2" Background="{StaticResource BgCard}" CornerRadius="2" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14,10">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/> <!-- Title "SALIDA" -->
@@ -444,7 +450,7 @@
                         <TextBlock Text="Procesamiento" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,9"/>
                         <UniformGrid Columns="5" Rows="1" Height="216" Margin="0,0,-6,0">
                                 <!-- Node 01: FOOTSTEPS (3D Beveled Dial) -->
-                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Margin="0,0,6,0" Padding="12">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -464,7 +470,7 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <!-- Botón Deslizante Encender/Apagar -->
-                                            <Border Grid.Column="0" Name="ToggleMacroFootsteps" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Footsteps">
+                                            <Border Grid.Column="0" Name="ToggleMacroFootsteps" Width="36" Height="18" CornerRadius="2" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Footsteps">
                                                 <Grid Margin="2">
                                                     <Ellipse Name="KnobToggleFootsteps" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
                                                 </Grid>
@@ -475,7 +481,7 @@
                                 </Border>
 
                                 <!-- Node 02: GUNSHOTS (3D Beveled Dial) -->
-                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Margin="0,0,6,0" Padding="12">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -494,7 +500,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Name="ToggleMacroGunshots" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Gunshots">
+                                            <Border Grid.Column="0" Name="ToggleMacroGunshots" Width="36" Height="18" CornerRadius="2" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Gunshots">
                                                 <Grid Margin="2">
                                                     <Ellipse Name="KnobToggleGunshots" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
                                                 </Grid>
@@ -505,7 +511,7 @@
                                 </Border>
 
                                 <!-- Node 03: JUMPSCARE (3D Beveled Dial) -->
-                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Margin="0,0,6,0" Padding="12">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -524,7 +530,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Name="ToggleMacroJumpscare" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Jumpscare">
+                                            <Border Grid.Column="0" Name="ToggleMacroJumpscare" Width="36" Height="18" CornerRadius="2" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Jumpscare">
                                                 <Grid Margin="2">
                                                     <Ellipse Name="KnobToggleJumpscare" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
                                                 </Grid>
@@ -535,7 +541,7 @@
                                 </Border>
 
                                 <!-- Node 04: BASS CUT (3D Beveled Dial) -->
-                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Margin="0,0,6,0" Padding="12">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -554,7 +560,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Name="ToggleMacroBass" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Bass">
+                                            <Border Grid.Column="0" Name="ToggleMacroBass" Width="36" Height="18" CornerRadius="2" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Bass">
                                                 <Grid Margin="2">
                                                     <Ellipse Name="KnobToggleBass" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
                                                 </Grid>
@@ -565,7 +571,7 @@
                                 </Border>
 
                                 <!-- Node 05: 3D SPATIAL (Interactive Wireframe Polygon Sphere) -->
-                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="12">
+                                <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="2" Margin="0,0,6,0" Padding="12">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -584,7 +590,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Name="ToggleMacroSpatial" Width="36" Height="18" CornerRadius="9" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Spatial">
+                                            <Border Grid.Column="0" Name="ToggleMacroSpatial" Width="36" Height="18" CornerRadius="2" Background="{StaticResource AccentOrangeSoft}" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1.2" Cursor="Hand" MouseDown="OnMacroToggleClick" Tag="Spatial">
                                                 <Grid Margin="2">
                                                     <Ellipse Name="KnobToggleSpatial" Width="12" Height="12" Fill="{StaticResource AccentOrange}" HorizontalAlignment="Right"/>
                                                 </Grid>
@@ -625,7 +631,7 @@
                         <!-- Right Control Panels -->
                         <StackPanel Grid.Column="1">
                             <!-- 1. VERNIER Panel -->
-                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12" Margin="0,0,0,12">
+                            <Border Background="{StaticResource BgCard}" CornerRadius="2" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12" Margin="0,0,0,12">
                                 <StackPanel>
                                     <TextBlock Text="Mayor realce" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
                                     <Grid>
@@ -647,7 +653,7 @@
                             </Border>
 
                             <!-- 2. CAPAS DE MACRO -->
-                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12" Margin="0,0,0,12">
+                            <Border Background="{StaticResource BgCard}" CornerRadius="2" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12" Margin="0,0,0,12">
                                 <StackPanel>
                                     <TextBlock Text="Procesamiento" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
                                     
@@ -680,7 +686,7 @@
                             </Border>
 
                             <!-- 4. MONITOR A / B -->
-                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12">
+                            <Border Background="{StaticResource BgCard}" CornerRadius="2" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="12">
                                 <StackPanel>
                                     <TextBlock Text="Comparación A/B" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
                                     <Grid Margin="0,0,0,10">
@@ -723,7 +729,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Strip 1: 01 GAME -->
-                        <Border Grid.Column="0" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" CornerRadius="4,0,0,4" Padding="6,10" Margin="0,0,2,0">
+                        <Border Grid.Column="0" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1,1,0,1" CornerRadius="2,0,0,2" Padding="6,10" Margin="0,0,2,0">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/> <!-- Title & Selector -->
@@ -952,7 +958,7 @@
                         </Border>
 
                         <!-- Strip 7: 07 MASTER (Stereo Digital Meters + Master X-Touch Knob) -->
-                        <Border Grid.Column="6" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="0,4,4,0" Padding="8,10">
+                        <Border Grid.Column="6" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="0,2,2,0" Padding="8,10">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" SharedSizeGroup="MixerHeader"/>
@@ -1004,7 +1010,7 @@
                     </Grid>
 
                     <!-- Bottom Peak Warning Bar (Matching advertencia.png) -->
-                    <Border Grid.Row="2" Name="BorderClipWarning" Margin="0,10,0,0" Background="#121210" BorderBrush="{StaticResource BorderDark}" BorderThickness="1.5" CornerRadius="6" Padding="16,10">
+                    <Border Grid.Row="2" Name="BorderClipWarning" Margin="0,10,0,0" Background="#121210" BorderBrush="{StaticResource BorderDark}" BorderThickness="1.5" CornerRadius="2" Padding="16,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -1288,202 +1294,6 @@
                     </ScrollViewer>
                 </Grid>
 
-                <!-- ========================================================================= -->
-                <!-- VIEW 05: AJUSTES (SISTEMA Y PRUEBA)                                       -->
-                <!-- ========================================================================= -->
-                <Grid Name="View05Settings" Visibility="Collapsed" Margin="18,14">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
-                        <TextBlock Text="Ajustes" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource TextDark}" Margin="0,0,18,0"/>
-                    </StackPanel>
-
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="20"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Left Column: Salida Digital & Calibración -->
-                        <StackPanel Grid.Column="0">
-                            <!-- Box: SALIDA DIGITAL -->
-                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14" Margin="0,0,0,16">
-                                <StackPanel>
-                                    <TextBlock Text="Salida digital" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
-                                    
-                                    <TextBlock Text="DISPOSITIVO" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
-                                    <ComboBox Name="CmbSettingsDevice" Style="{StaticResource TacticalComboBoxStyle}" Margin="0,0,0,14" SelectionChanged="OnDeviceSelectionChanged"/>
-
-                                    <TextBlock Text="FRECUENCIA DE MUESTREO · Próximamente" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
-                                    <Grid Margin="0,0,0,14">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <Button Name="BtnSample44" Grid.Column="0" Content="44.1" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalBtnStyle}" Margin="0,0,3,0" Click="OnSampleRateClick"/>
-                                        <Button Name="BtnSample48" Style="{StaticResource TacticalBtnStyle}" Grid.Column="1" Content="48.0" IsEnabled="False" ToolTip="Próximamente" Background="{StaticResource BgDark}" Foreground="#FFFFFF" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" FontWeight="Bold" Margin="3,0,3,0" Click="OnSampleRateClick"/>
-                                        <Button Name="BtnSample96" Grid.Column="2" Content="96.0" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalBtnStyle}" Margin="3,0,0,0" Click="OnSampleRateClick"/>
-                                    </Grid>
-
-                                    <TextBlock Text="TAMAÑO DE BUFFER · Próximamente" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
-                                    <ComboBox Name="CmbBufferSize" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalComboBoxStyle}">
-                                        <ComboBoxItem Content="128 Samples (2.6 ms)" IsSelected="True"/>
-                                        <ComboBoxItem Content="256 Samples (5.3 ms)"/>
-                                        <ComboBoxItem Content="512 Samples (10.6 ms)"/>
-                                    </ComboBox>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Box: CALIBRACIÓN (Test Tone Generator) -->
-                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14">
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <TextBlock Text="Calibración" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
-                                        <Border Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Próximamente" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}"/>
-                                        </Border>
-                                    </StackPanel>
-                                    
-                                    <Grid Margin="0,0,0,10">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <Button Name="BtnTone1kHz" Grid.Column="0" Content="TONO 1 kHz" IsEnabled="False" ToolTip="Próximamente" Style="{StaticResource TacticalBtnStyle}" Click="OnTestToneClick"/>
-                                        <Slider Name="SliderToneVol" Style="{StaticResource VoiceSlider}" Grid.Column="1" IsEnabled="False" ToolTip="Próximamente" Minimum="0" Maximum="100" Value="30" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                    </Grid>
-
-                                    <TextBlock Text="Generador de tono de calibración no disponible aún (Próximamente)." FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-
-                        <!-- Right Column: Programas & Diagnóstico -->
-                        <StackPanel Grid.Column="2">
-                            <!-- Box: PROGRAMAS (Profiles unificados con el motor) -->
-                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14" Margin="0,0,0,16">
-                                <StackPanel>
-                                    <TextBlock Text="Perfiles y rutas del motor" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,10"/>
-                                    <TextBlock Text="Rutas virtuales (CABLE-A / CABLE), dispositivos y salud de AudioHD.Engine ahora viven dentro de Ajustes avanzados." FontSize="12" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                                    <Button Content="ABRIR RUTAS Y DISPOSITIVOS" Style="{StaticResource TacticalBtnStyle}" FontSize="11" FontWeight="Bold" Padding="12,8" HorizontalAlignment="Left" Margin="0,0,0,12" Click="OnOpenRoutesFromSettingsClick"/>
-                                    <TextBlock Text="Perfiles oficiales únicos: Competitive FPS · Immersive · Music Flat (gestiónalos desde Inicio o Gaming)." FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
-                                    <TextBlock Text="Vistas anteriores (acceso temporal U1.1)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,12,0,6"/>
-                                    <WrapPanel>
-                                        <Button Content="Inicio (HomeView)" Tag="00_INICIO" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                        <Button Content="GamingView" Tag="02_GAMING" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                        <Button Content="VoiceView" Tag="04_VOICE" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                        <Button Content="MixerView" Tag="03_MIXER" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                        <Button Content="Consola (View01Signal)" Tag="01_SEÑAL" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                        <Button Content="Curva EQ (View02Plot)" Tag="02_TRAZADO" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                        <Button Content="Mezclador Win (View03Mixer)" Tag="03_NIVEL" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                        <Button Content="Micro legacy (View04)" Tag="04_MICROFONO" Click="OnOpenLegacyViewClick" Style="{StaticResource TacticalBtnStyle}" FontSize="10" Padding="8,4" Margin="0,0,6,6"/>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Box: DIAGNÓSTICO -->
-                            <Border Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="14">
-                                <StackPanel>
-                                    <TextBlock Text="Sesión" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
-                                    
-                                    <TextBlock Text="{Binding Text, ElementName=TxtHeaderOutputDevice}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                    <TextBlock Name="TxtDiagSessionTime" Text="MOTOR ACTIVO · 5 MACROS · SESIÓN 00:06:45" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12"/>
-
-                                    <Button Content="RESTAURAR FÁBRICA" BorderBrush="{StaticResource AccentOrange}" Foreground="{StaticResource AccentOrange}" Background="Transparent" BorderThickness="1" FontSize="11" FontWeight="Black" Padding="0,8" Cursor="Hand" Click="OnFactoryResetClick"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
-                </Grid>
-
-                <!-- VIEW 06: RUTAS DEL MOTOR NATIVO -->
-                <Grid Name="View06Routes" Visibility="Collapsed" Margin="18,14">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Border Name="BannerForeignEngine" Grid.Row="0" Visibility="Collapsed" Background="#3B2416" BorderBrush="#E08B3C" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,12">
-                        <DockPanel>
-                            <Button Name="BtnCloseForeignEngine" DockPanel.Dock="Right" Content="Cerrar ese motor" Style="{StaticResource TacticalBtnStyle}" Padding="10,4" Margin="12,0,0,0" Click="OnCloseForeignEngineClick"/>
-                            <TextBlock Name="TxtForeignEngine" TextWrapping="Wrap" Foreground="#FFD8B0" VerticalAlignment="Center"/>
-                        </DockPanel>
-                    </Border>
-                    <Border Name="BannerUnresponsiveEngine" Grid.Row="0" Visibility="Collapsed" Background="#3B1818" BorderBrush="#DC3C3C" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,12">
-                        <DockPanel>
-                            <Button Name="BtnRestartEngine" DockPanel.Dock="Right" Content="Reiniciar motor" Style="{StaticResource TacticalBtnStyle}" Padding="10,4" Margin="12,0,0,0" Click="OnRestartEngineClick"/>
-                            <TextBlock Text="El motor no responde." TextWrapping="Wrap" Foreground="#FFD0D0" VerticalAlignment="Center"/>
-                        </DockPanel>
-                    </Border>
-                    <Grid Grid.Row="1">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- RUTA DE JUEGO -->
-                    <Border Grid.Column="0" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="16">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,12">
-                                <Ellipse Name="IndRouteGameHealth" Width="12" Height="12" Fill="#666666" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="RUTA DE JUEGO" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center"/>
-                                <TextBlock Name="TxtRouteGameHealth" Text="Inactiva" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </DockPanel>
-                            <TextBlock Text="Entrada (Cable virtual)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox Name="CmbRouteGameIn" Height="28" Margin="0,0,0,10"/>
-                            <TextBlock Text="Salida (Audífonos)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox Name="CmbRouteGameOut" Height="28" Margin="0,0,0,12"/>
-                            <DockPanel Margin="0,0,0,12">
-                                <Button Name="BtnRouteGameToggle" Content="INICIAR JUEGO" Style="{StaticResource TacticalBtnStyle}" Padding="14,6" Click="OnRouteGameToggleClick"/>
-                                <CheckBox Name="ChkRouteGameBypass" Content="Bypass" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center" Margin="12,0,0,0" Click="OnRouteBypassChanged"/>
-                            </DockPanel>
-                            <TextBlock Text="Preset" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox Name="CmbRoutePreset" Height="28" Margin="0,0,0,10" SelectionChanged="OnRoutePresetChanged">
-                                <ComboBoxItem Content="competitive-fps" IsSelected="True"/>
-                                <ComboBoxItem Content="immersive"/>
-                                <ComboBoxItem Content="music-flat"/>
-                            </ComboBox>
-                            <DockPanel Margin="0,0,0,4">
-                                <TextBlock Text="Pasos" FontSize="11" Foreground="{StaticResource TextMuted}"/>
-                                <TextBlock Name="TxtRouteFootsteps" Text="50 %" FontSize="11" Foreground="{StaticResource TextWhite}" HorizontalAlignment="Right"/>
-                            </DockPanel>
-                            <Slider Name="SldRouteFootsteps" Minimum="0" Maximum="100" Value="50" Margin="0,0,0,12" ValueChanged="OnRouteFootstepsChanged"/>
-                            <TextBlock Text="Medidores (≤ 30 Hz)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
-                            <TextBlock Text="Entrada" FontSize="10" Foreground="{StaticResource TextDim}"/>
-                            <ProgressBar Name="PbGameIn" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
-                            <TextBlock Text="Salida" FontSize="10" Foreground="{StaticResource TextDim}"/>
-                            <ProgressBar Name="PbGameOut" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
-                            <TextBlock Text="Reducción de ganancia (dB)" FontSize="10" Foreground="{StaticResource TextDim}"/>
-                            <ProgressBar Name="PbGameGr" Minimum="0" Maximum="24" Height="6" Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- RUTA DE MICRÓFONO -->
-                    <Border Grid.Column="2" Background="{StaticResource BgCard}" CornerRadius="8" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" Padding="16">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,12">
-                                <Ellipse Name="IndRouteMicHealth" Width="12" Height="12" Fill="#666666" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="RUTA DE MICRÓFONO" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center"/>
-                                <TextBlock Name="TxtRouteMicHealth" Text="Inactiva" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </DockPanel>
-                            <TextBlock Text="Entrada (Micrófono)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox Name="CmbRouteMicIn" Height="28" Margin="0,0,0,10"/>
-                            <TextBlock Text="Salida (Cable voz)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox Name="CmbRouteMicOut" Height="28" Margin="0,0,0,12"/>
-                            <DockPanel Margin="0,0,0,12">
-                                <Button Name="BtnRouteMicToggle" Content="INICIAR MICRÓFONO" Style="{StaticResource TacticalBtnStyle}" Padding="14,6" Click="OnRouteMicToggleClick"/>
-                                <CheckBox Name="ChkRouteMicBypass" Content="Bypass" Foreground="{StaticResource TextWhite}" VerticalAlignment="Center" Margin="12,0,0,0" Click="OnRouteMicBypassChanged"/>
-                            </DockPanel>
-                            <TextBlock Text="Medidores (≤ 30 Hz)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,12,0,4"/>
-                            <TextBlock Text="Entrada" FontSize="10" Foreground="{StaticResource TextDim}"/>
-                            <ProgressBar Name="PbMicIn" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
-                            <TextBlock Text="Salida" FontSize="10" Foreground="{StaticResource TextDim}"/>
-                            <ProgressBar Name="PbMicOut" Minimum="0" Maximum="1" Height="6" Margin="0,2,0,6"/>
-                            <TextBlock Text="Reducción de ganancia (dB)" FontSize="10" Foreground="{StaticResource TextDim}"/>
-                            <ProgressBar Name="PbMicGr" Minimum="0" Maximum="24" Height="6" Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    </Grid>
-                </Grid>
-
                 <!-- VISTAS SONDA NEXT (MVVM) -->
                 <views:AudioStudioView x:Name="ViewAudioStudio" Visibility="Visible" DataContext="{Binding Studio}"/>
                 <views:HomeView x:Name="ViewNextHome" Visibility="Collapsed" DataContext="{Binding Home}"/>
@@ -1494,95 +1304,26 @@
                 <!-- VIEW 07: CAPTURE STUDIO (SECCIÓN RESERVADA, SIN FUNCIONES SIMULADAS) -->
                 <views:CaptureStudioPlaceholderView x:Name="View07Capture" Visibility="Collapsed" DataContext="{Binding Capture}"/>
 
-                <!-- CLIPS (C0 integrado: supervisión de AudioHD.Clips.exe y control por pipe) -->
-                <Grid x:Name="ViewClipsPlaceholder" Visibility="Collapsed" Margin="26,22">
-                    <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="14" Padding="22" VerticalAlignment="Top" MaxWidth="680">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,12">
-                                <TextBlock Text="{Binding ElementName=CmbClipsQuality, Path=SelectedItem.Content, StringFormat='Clips (NVENC · {0})'}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
-                                <Button DockPanel.Dock="Right" Content="Reiniciar" Command="{Binding Shell.ClipsRestartCommand}" HorizontalAlignment="Right" Padding="10,4" FontSize="11"/>
-                            </DockPanel>
-                            <TextBlock Text="{Binding Shell.ClipsStatusText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrange}" Margin="0,0,0,6"/>
-                            <TextBlock Text="{Binding Shell.ClipsTelemetryText}" FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,14"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                <Button Content="Armar buffer" Command="{Binding Shell.ClipsArmCommand}" Padding="12,6" Margin="0,0,8,0"/>
-                                <Button Content="Desarmar" Command="{Binding Shell.ClipsDisarmCommand}" Padding="12,6" Margin="0,0,8,0"/>
-                                <Button Content="Guardar clip (Alt+F10)" Command="{Binding Shell.ClipsSaveCommand}" Background="#FF7A1A" Foreground="#121316" BorderBrush="#FF7A1A" Padding="14,6" FontWeight="SemiBold"/>
-                            </StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="130"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Calidad" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="CmbClipsQuality" SelectedIndex="1">
-                                        <ComboBoxItem Content="Ligero 720p30 (2.5 Mbps)" Tag="ligero"/>
-                                        <ComboBoxItem Content="Discord 20 MB (720p60 · 4.8 Mbps)" Tag="discord_20mb"/>
-                                        <ComboBoxItem Content="Alta calidad (1080p60 · 8.0 Mbps — No cabe en Discord 20 MB)" Tag="alta"/>
-                                    </ComboBox>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Duración" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="CmbClipsDuration" SelectedIndex="1">
-                                        <ComboBoxItem Content="15 segundos" Tag="15"/>
-                                        <ComboBoxItem Content="30 segundos" Tag="30"/>
-                                        <ComboBoxItem Content="60 segundos" Tag="60"/>
-                                    </ComboBox>
-                                </StackPanel>
-                            </Grid>
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Audio del PC (lo que escuchas)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="CmbClipsGameAudio"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Tu voz (micrófono)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="CmbClipsMicAudio"/>
-                                </StackPanel>
-                                <Button Grid.Column="3" Content="Aplicar" Click="OnClipsApplyAudioClick" VerticalAlignment="Bottom" Margin="10,0,0,0" Padding="12,6"/>
-                            </Grid>
-                            <DockPanel Margin="0,4,0,6">
-                                <TextBlock Text="Clips guardados (C:\Users\joshu\Videos\AudioHD_Clips):" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button Content="Actualizar" Click="OnClipsRefreshListClick" Padding="8,3" FontSize="10.5" Margin="0,0,6,0"/>
-                                    <Button Content="Abrir carpeta" Click="OnClipsOpenFolderClick" Padding="8,3" FontSize="10.5"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <ScrollViewer Height="210" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#121316" Margin="0,0,0,10">
-                                <ItemsControl x:Name="LstSavedClips">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="#1A1C20" BorderBrush="#2D3139" BorderThickness="1" CornerRadius="8" Width="178" Margin="6" Padding="6" Cursor="Hand" MouseLeftButtonDown="OnClipCardClick" Tag="{Binding FullPath}">
-                                                <StackPanel>
-                                                    <Border Height="92" CornerRadius="6" Background="#0F1115" ClipToBounds="True" Margin="0,0,0,6">
-                                                        <Image Source="{Binding ThumbnailPath}" Stretch="UniformToFill"/>
-                                                    </Border>
-                                                    <TextBlock Text="{Binding FileName}" FontSize="11" FontWeight="SemiBold" Foreground="#ECEDEF" TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding MetaText}" FontSize="10" Foreground="#8E929B" Margin="0,2,0,0"/>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                            <TextBlock Text="Último clip:" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
-                            <TextBlock Text="{Binding Shell.LastClipText}" FontSize="11.5" Foreground="{DynamicResource TextDark}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                <views:ClipsView x:Name="ViewClips" Visibility="Collapsed"/>
+                <views:RoutesView x:Name="ViewRoutes" Visibility="Collapsed"/>
+                <views:SettingsView x:Name="ViewSettings" Visibility="Collapsed"/>
+
+                <!-- ESTUDIO (S5: Escenas, Capas, Vista Previa y Grabación) -->
+                <views:SceneStudioView x:Name="ViewStudio" Visibility="Collapsed"/>
+
+                <!-- Avisos del motor: se ven en cualquier pantalla -->
+                <Border Name="BannerForeignEngine" Grid.Row="1" Visibility="Collapsed" Background="{StaticResource BgElevated}" Padding="26,9" Margin="0,2,0,0">
+                    <DockPanel>
+                        <Button Name="BtnCloseForeignEngine" DockPanel.Dock="Right" Content="Cerrar ese motor" Margin="16,0,0,0" Click="OnCloseForeignEngineClick"/>
+                        <TextBlock Name="TxtForeignEngine" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource StatusWarn}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <Border Name="BannerUnresponsiveEngine" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource BgElevated}" Padding="26,9" Margin="0,2,0,0">
+                    <DockPanel>
+                        <Button Name="BtnRestartEngine" DockPanel.Dock="Right" Content="Reiniciar motor" Margin="16,0,0,0" Click="OnRestartEngineClick"/>
+                        <TextBlock Text="El motor de audio no responde." FontSize="14" Foreground="{StaticResource StatusWarn}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
             </Grid>
         </Grid>
 

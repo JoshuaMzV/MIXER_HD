@@ -8,6 +8,7 @@ public enum ShellSection
     Dashboard,
     Mixer,
     Clips,
+    Studio,
     Routes,
     Settings
 }

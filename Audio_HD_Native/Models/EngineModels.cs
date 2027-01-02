@@ -65,8 +65,17 @@ public sealed record RouteStatusModel(
     public static RouteStatusModel Empty { get; } = new(
         false, "", "", "", "", 0, 0, 0, 0f, 0f, 0f, 0f, null, 0f, "ok", "");
 
-    public bool HasWarning => ConcealedEvents > 0 || DeviceState == "reopening";
-    public bool HasError => HardGaps > 0 || Underruns > 0 || DeviceState == "missing" || !string.IsNullOrEmpty(LastError);
+    /// <summary>Cortes audibles del último minuto (los totales no se reinician hasta cerrar la ruta).</summary>
+    public int RecentCuts { get; init; }
+
+    public ulong TotalCuts => Math.Max(HardGaps, Underruns);
+
+    // Amarillo: hubo algún corte hace poco. Rojo: se repiten o la ruta no funciona.
+    public bool HasWarning => RecentCuts > 0 || DeviceState == "reopening";
+    public bool HasError => RecentCuts >= 3 || DeviceState == "missing" || !string.IsNullOrEmpty(LastError);
+
+    public string CutsText => RecentCuts == 0 ? "sin cortes"
+        : RecentCuts == 1 ? "1 corte en el último minuto" : $"{RecentCuts} cortes en el último minuto";
 }
 
 /// <summary>
@@ -135,4 +144,13 @@ public sealed class UiSettingsModel
     public string GameOutputId { get; set; } = "";
     public string MicInputId { get; set; } = "";
     public string MicOutputId { get; set; } = "";
+    public string ChatOutputId { get; set; } = "";
+    /// <summary>Cerrar la ventana la deja junto al reloj; si no, sale y apaga el audio.</summary>
+    public bool CloseToTray { get; set; } = true;
+    public bool DuckMusic { get; set; }
+    public double DuckMusicPercent { get; set; } = 40;
+    public bool DuckBrowser { get; set; }
+    public bool DuckOwnVoice { get; set; } = true;
+    /// <summary>Canal elegido a mano para cada programa: "orchard" → "music".</summary>
+    public Dictionary<string, string>? AppChannels { get; set; }
 }

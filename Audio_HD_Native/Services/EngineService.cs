@@ -53,8 +53,15 @@ public sealed class EngineService : IEngineService
         _ownsClient = false;
     }
 
+    /// <summary>Respuesta completa de get_state, para los controles que se atan por nombre.</summary>
+    public event Action<string>? RawStateReceived;
+
+    /// <summary>Envía una orden al motor desde un hilo de trabajo.</summary>
+    public string? Send(string json, int timeoutMs = 1000) => _client.SendCommand(json, timeoutMs);
+
     public void PublishRawStateJson(string? jsonResponse)
     {
+        if (jsonResponse != null) RawStateReceived?.Invoke(jsonResponse);
         if (TryParseConfirmedState(jsonResponse, out var parsed))
         {
             SetState(parsed);
@@ -64,6 +71,7 @@ public sealed class EngineService : IEngineService
     public Task<bool> RefreshStateAsync(int timeoutMs = 1000) => Task.Run(() =>
     {
         var resp = _client.SendCommand("{\"version\":1,\"cmd\":\"get_state\"}", timeoutMs);
+        if (resp != null) RawStateReceived?.Invoke(resp);
         if (!TryParseConfirmedState(resp, out var parsed))
         {
             return false;
@@ -148,10 +156,17 @@ public sealed class EngineService : IEngineService
 
     public Task<bool> ShutdownEngineAsync() => Task.Run(() => _client.ShutdownEngine());
 
+    private readonly CutTracker _gameCuts = new("juego"), _micCuts = new("microfono");
+
     private void SetState(ConfirmedEngineState next)
     {
         lock (_stateLock)
         {
+            next = next with
+            {
+                GameRoute = _gameCuts.Track(next.GameRoute, next.TimestampUtc),
+                MicRoute = _micCuts.Track(next.MicRoute, next.TimestampUtc)
+            };
             _currentState = next;
         }
         StateUpdated?.Invoke(this, next);

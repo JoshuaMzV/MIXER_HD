@@ -4,36 +4,24 @@
              xmlns:controls="clr-namespace:Audio_HD.Controls">
     <UserControl.Resources>
         <Style x:Key="ShellNavButton" TargetType="RadioButton">
-            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
-            <Setter Property="Padding" Value="14,10"/>
-            <Setter Property="Margin" Value="8,2"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="GroupName" Value="ShellNav"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="RootBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
+                        <Border x:Name="RootBorder" Background="Transparent" Padding="18,0">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource BgElevated}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextDark}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource AccentOrangeSoft}"/>
-                                <Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource AccentOrange}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource BorderLight}"/>
+                                <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource BgCard}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextDark}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -42,109 +30,36 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Background="{DynamicResource BgMain}">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="204"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+    <Grid Background="{DynamicResource BgSidebar}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="42"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="26"/>
+        </Grid.RowDefinitions>
 
-        <!-- BARRA LATERAL -->
-        <Border Grid.Column="0" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="0,0,1,0">
-            <DockPanel LastChildFill="True">
-                <!-- Logo y nombre corto -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,18,16,18">
-                    <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource AccentOrange}">
-                        <Path Data="M4,17 H8 L11,7 14,25 18,12 20,17 H24" Stroke="{DynamicResource BgMain}" StrokeThickness="2.4"
-                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="Audio HD" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextDark}"/>
-                        <TextBlock Text="Control y estudio" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
-                    </StackPanel>
-                </StackPanel>
+        <!-- Barra superior: nombre y secciones. Los botones de ventana los pone MainWindow a la derecha. -->
+        <StackPanel Orientation="Horizontal" Margin="0,0,132,0">
+            <TextBlock Text="Audio HD" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center" Margin="16,0,20,0"/>
+            <RadioButton Style="{StaticResource ShellNavButton}" Content="Mixer" IsChecked="{Binding IsDashboardActive, Mode=OneWay}" Command="{Binding NavigateDashboardCommand}" AutomationProperties.Name="Mixer"/>
+            <RadioButton Style="{StaticResource ShellNavButton}" Content="Clips" IsChecked="{Binding IsClipsActive, Mode=OneWay}" Command="{Binding NavigateClipsCommand}" AutomationProperties.Name="Clips"/>
+            <RadioButton Style="{StaticResource ShellNavButton}" Content="Studio" IsChecked="{Binding IsStudioActive, Mode=OneWay}" Command="{Binding NavigateStudioCommand}" AutomationProperties.Name="Studio"/>
+            <RadioButton Style="{StaticResource ShellNavButton}" Content="Rutas" IsChecked="{Binding IsRoutesActive, Mode=OneWay}" Command="{Binding NavigateRoutesCommand}" AutomationProperties.Name="Rutas"/>
+            <RadioButton Style="{StaticResource ShellNavButton}" Content="Ajustes" IsChecked="{Binding IsSettingsActive, Mode=OneWay}" Command="{Binding NavigateSettingsCommand}" AutomationProperties.Name="Ajustes"/>
+        </StackPanel>
 
-                <!-- Pie de la barra lateral limpio (estado único en la barra superior) -->
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AppVersion}" FontSize="10" FontFamily="Consolas"
-                           Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+        <ContentPresenter x:Name="ContentHost" Grid.Row="1" Content="{Binding InnerContent, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
 
-        <!-- Exactamente 4 secciones principales (UI_NEXT §2): Mixer, Clips, Rutas, Configuración -->
-                <StackPanel Margin="0,4,0,0">
-                    <RadioButton Style="{StaticResource ShellNavButton}" GroupName="ShellNav"
-                                 IsChecked="{Binding IsDashboardActive, Mode=OneWay}"
-                                 Command="{Binding NavigateDashboardCommand}"
-                                 AutomationProperties.Name="Mixer">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="☰" FontSize="13" Width="20" VerticalAlignment="Center"/>
-                            <TextBlock Text="Mixer" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource ShellNavButton}" GroupName="ShellNav"
-                                 IsChecked="{Binding IsClipsActive, Mode=OneWay}"
-                                 Command="{Binding NavigateClipsCommand}"
-                                 AutomationProperties.Name="Clips">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="▣" FontSize="13" Width="20" VerticalAlignment="Center"/>
-                            <TextBlock Text="Clips" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource ShellNavButton}" GroupName="ShellNav"
-                                 IsChecked="{Binding IsRoutesActive, Mode=OneWay}"
-                                 Command="{Binding NavigateRoutesCommand}"
-                                 AutomationProperties.Name="Rutas">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⇄" FontSize="14" Width="20" VerticalAlignment="Center"/>
-                            <TextBlock Text="Rutas" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource ShellNavButton}" GroupName="ShellNav"
-                                 IsChecked="{Binding IsSettingsActive, Mode=OneWay}"
-                                 Command="{Binding NavigateSettingsCommand}"
-                                 AutomationProperties.Name="Configuración">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⚙" FontSize="14" Width="20" VerticalAlignment="Center"/>
-                            <TextBlock Text="Configuración" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <!-- ZONA DERECHA: BARRA SUPERIOR + CONTENIDO + BARRA INFERIOR -->
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="52"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="32"/>
-            </Grid.RowDefinitions>
-
-            <!-- BARRA SUPERIOR -->
-            <Border Grid.Row="0" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="0,0,0,1" Padding="18,0">
-                <DockPanel LastChildFill="True">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CurrentSectionTitle}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
-                        <Border Background="{DynamicResource AccentOrangeSoft}" BorderBrush="{DynamicResource AccentOrange}"
-                                BorderThickness="1" CornerRadius="10" Padding="10,3" Margin="14,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ActivePresetName}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrange}"/>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <TextBlock Text="{Binding AudioSummaryText}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                        <Border Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="1" CornerRadius="999" Padding="10,4" Opacity="0.45" Cursor="Arrow" ToolTip="Disponible cuando exista el módulo de clips">
-                            <TextBlock Text="⏺ Clips · Próximamente" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
-                        </Border>
-                        <controls:StatusBadge Label="{Binding EngineStatusText}" DotBrush="{Binding EngineStatusBrush}" Margin="10,0,0,0"/>
-                    </StackPanel>
-                    <Border/>
-                </DockPanel>
-            </Border>
-
-            <!-- ÁREA CENTRAL DE CONTENIDO -->
-            <ContentPresenter x:Name="ContentHost" Grid.Row="1" Content="{Binding InnerContent, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-
-            <!-- BARRA INFERIOR LIMPIA -->
-            <Border Grid.Row="2" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderDark}" BorderThickness="0,1,0,0" Padding="18,0"/>
-        </Grid>
+        <!-- Barra de estado -->
+        <DockPanel Grid.Row="2" Margin="16,0">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding AppVersion}" FontSize="12" Foreground="{DynamicResource TextDim}" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <controls:StatusBadge Label="{Binding EngineStatusText}" DotBrush="{Binding EngineStatusBrush}"/>
+                <Button Command="{Binding NavigateClipsCommand}" Cursor="Hand" ToolTip="Ir a Clips" Margin="22,0,0,0">
+                    <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
+                    <controls:StatusBadge Label="{Binding ClipsBadgeText}" DotBrush="{Binding ClipsBadgeBrush}"/>
+                </Button>
+                <TextBlock Text="{Binding AudioSummaryText}" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="22,0,0,0"/>
+            </StackPanel>
+        </DockPanel>
     </Grid>
 </UserControl>

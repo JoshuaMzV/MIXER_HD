@@ -33,6 +33,7 @@ public sealed class ShellViewModel : ViewModelBase
         NavigateDashboardCommand = new RelayCommand(() => Navigation.NavigateTo(ShellSection.Dashboard));
         NavigateMixerCommand = new RelayCommand(() => Navigation.NavigateTo(ShellSection.Mixer));
         NavigateClipsCommand = new RelayCommand(() => Navigation.NavigateTo(ShellSection.Clips));
+        NavigateStudioCommand = new RelayCommand(() => Navigation.NavigateTo(ShellSection.Studio));
         NavigateRoutesCommand = new RelayCommand(() => Navigation.NavigateTo(ShellSection.Routes));
         NavigateSettingsCommand = new RelayCommand(() => Navigation.NavigateTo(ShellSection.Settings));
         OpenDiagnosticsCommand = new RelayCommand(() => Navigation.NavigateTo(ShellSection.Settings));
@@ -40,7 +41,6 @@ public sealed class ShellViewModel : ViewModelBase
         ClipsArmCommand = new RelayCommand(() => ClipsActionRequested?.Invoke(this, "arm"));
         ClipsDisarmCommand = new RelayCommand(() => ClipsActionRequested?.Invoke(this, "disarm"));
         ClipsSaveCommand = new RelayCommand(() => ClipsActionRequested?.Invoke(this, "save_clip"));
-        ClipsRestartCommand = new RelayCommand(() => ClipsActionRequested?.Invoke(this, "restart"));
 
         Navigation.SectionChanged += (_, section) =>
         {
@@ -48,6 +48,7 @@ public sealed class ShellViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsDashboardActive));
             OnPropertyChanged(nameof(IsMixerActive));
             OnPropertyChanged(nameof(IsClipsActive));
+            OnPropertyChanged(nameof(IsStudioActive));
             OnPropertyChanged(nameof(IsRoutesActive));
             OnPropertyChanged(nameof(IsSettingsActive));
             OnPropertyChanged(nameof(CurrentSectionTitle));
@@ -64,6 +65,7 @@ public sealed class ShellViewModel : ViewModelBase
     public bool IsDashboardActive => CurrentSection == ShellSection.Dashboard;
     public bool IsMixerActive => CurrentSection == ShellSection.Mixer;
     public bool IsClipsActive => CurrentSection == ShellSection.Clips;
+    public bool IsStudioActive => CurrentSection == ShellSection.Studio;
     public bool IsRoutesActive => CurrentSection == ShellSection.Routes;
     public bool IsSettingsActive => CurrentSection == ShellSection.Settings;
 
@@ -72,6 +74,7 @@ public sealed class ShellViewModel : ViewModelBase
         ShellSection.Dashboard => "Mixer",
         ShellSection.Mixer => "Mixer",
         ShellSection.Clips => "Clips",
+        ShellSection.Studio => "Estudio",
         ShellSection.Routes => "Rutas",
         ShellSection.Settings => "Configuración",
         _ => "Mixer"
@@ -114,13 +117,20 @@ public sealed class ShellViewModel : ViewModelBase
     public RelayCommand ClipsArmCommand { get; }
     public RelayCommand ClipsDisarmCommand { get; }
     public RelayCommand ClipsSaveCommand { get; }
-    public RelayCommand ClipsRestartCommand { get; }
+
+    private string _clipsBadgeText = "Clips apagado";
+    public string ClipsBadgeText { get => _clipsBadgeText; private set => SetProperty(ref _clipsBadgeText, value); }
+
+    private Brush _clipsBadgeBrush = IdleBrush;
+    public Brush ClipsBadgeBrush { get => _clipsBadgeBrush; private set => SetProperty(ref _clipsBadgeBrush, value); }
 
     public void UpdateClipsState(bool running, bool armed, double bufferSec, double fps, double ramMb, string? lastPath, ulong lastBytes)
     {
         ClipsStopped = !running;
         ClipsArmed = running && armed;
-        ClipsStatusText = !running ? "Clips detenido" : (armed ? "Buffer armado (Alt+F10)" : "Listo (desarmado)");
+        ClipsStatusText = !running ? "Clips detenido" : (armed ? "Clips encendido" : "Clips apagado");
+        ClipsBadgeText = !running ? "Clips no responde" : (armed ? "Clips encendido" : "Clips apagado");
+        ClipsBadgeBrush = !running ? WarnBrush : (armed ? OkBrush : IdleBrush);
         ClipsTelemetryText = $"Buffer: {bufferSec:0.0} s · {fps:0} fps · {ramMb:0.0} MB RAM";
         if (!string.IsNullOrWhiteSpace(lastPath))
         {
@@ -131,13 +141,12 @@ public sealed class ShellViewModel : ViewModelBase
     public RelayCommand NavigateDashboardCommand { get; }
     public RelayCommand NavigateMixerCommand { get; }
     public RelayCommand NavigateClipsCommand { get; }
+    public RelayCommand NavigateStudioCommand { get; }
     public RelayCommand NavigateRoutesCommand { get; }
     public RelayCommand NavigateSettingsCommand { get; }
     public RelayCommand OpenDiagnosticsCommand { get; }
     public AsyncRelayCommand ToggleBypassCommand { get; }
 
-    private ulong _lastFaultCount;
-    private DateTime _lastFaultUtc = DateTime.MinValue;
     private ulong _lastConcealedCount;
     private DateTime _lastConcealedSampleUtc = DateTime.MinValue;
     private double _concealedPerMin;
@@ -155,16 +164,8 @@ public sealed class ShellViewModel : ViewModelBase
             return;
         }
 
-        // Regla U2.1 Paso A: "Recuperando audio" solo si hay hard_gaps/underruns nuevos en los últimos 10 s
-        // o más de 3 ocultamientos por minuto.
+        // La luz mira solo el último minuto: un corte aislado avisa en amarillo y luego se apaga.
         var now = DateTime.UtcNow;
-        ulong totalFaults = s.GameRoute.HardGaps + s.GameRoute.Underruns + s.MicRoute.HardGaps + s.MicRoute.Underruns;
-        if (totalFaults > _lastFaultCount)
-        {
-            _lastFaultUtc = now;
-        }
-        _lastFaultCount = totalFaults;
-
         ulong totalConcealed = s.GameRoute.ConcealedEvents + s.MicRoute.ConcealedEvents;
         if (_lastConcealedSampleUtc != DateTime.MinValue)
         {
@@ -183,7 +184,7 @@ public sealed class ShellViewModel : ViewModelBase
             _lastConcealedSampleUtc = now;
         }
 
-        bool recentFault = (now - _lastFaultUtc).TotalSeconds <= 10.0;
+        bool recentFault = s.GameRoute.HasWarning || s.MicRoute.HasWarning;
         bool highConcealRate = _concealedPerMin > 3.0;
 
         if (s.GameRoute.HasError || s.MicRoute.HasError)
@@ -202,32 +203,18 @@ public sealed class ShellViewModel : ViewModelBase
             EngineStatusBrush = OkBrush;
         }
 
-        ulong gameCuts = s.GameRoute.Underruns + s.GameRoute.HardGaps;
-        ulong micCuts = s.MicRoute.Underruns + s.MicRoute.HardGaps;
-        string cutsText;
-        if (gameCuts == 0 && micCuts == 0)
-        {
-            cutsText = "Sin cortes";
-        }
-        else if (gameCuts > 0 && micCuts > 0)
-        {
-            cutsText = $"Juego: {gameCuts} cortes · Mic: {micCuts} cortes";
-        }
-        else if (gameCuts > 0)
-        {
-            cutsText = $"Juego: {gameCuts} cortes";
-        }
-        else
-        {
-            cutsText = $"Mic: {micCuts} cortes";
-        }
+        int gameCuts = s.GameRoute.RecentCuts, micCuts = s.MicRoute.RecentCuts;
+        string cutsText = gameCuts + micCuts == 0 ? "sin cortes"
+            : gameCuts == 0 ? $"micrófono {s.MicRoute.CutsText}"
+            : micCuts == 0 ? $"juego {s.GameRoute.CutsText}"
+            : $"Juego {gameCuts} y micrófono {micCuts} cortes en el último minuto";
 
         AudioSummaryText = (s.GameRoute.Active, s.MicRoute.Active) switch
         {
-            (true, true) => $"Juego {s.GameRoute.EngineP50Ms:0.0} ms · Mic {s.MicRoute.EngineP50Ms:0.0} ms · {cutsText}",
-            (true, false) => $"Juego activo ({s.GameRoute.EngineP50Ms:0.0} ms) · Micrófono inactivo · {cutsText}",
-            (false, true) => $"Juego inactivo · Micrófono activo ({s.MicRoute.EngineP50Ms:0.0} ms) · {cutsText}",
-            _ => (gameCuts == 0 && micCuts == 0) ? "Listo · configura o inicia tus rutas en Rutas" : $"Sin rutas activas · {cutsText}"
+            (true, true) => $"Juego {s.GameRoute.EngineP50Ms:0} ms, micrófono {s.MicRoute.EngineP50Ms:0} ms, {cutsText}",
+            (true, false) => $"Juego {s.GameRoute.EngineP50Ms:0} ms, micrófono apagado, {cutsText}",
+            (false, true) => $"Juego apagado, micrófono {s.MicRoute.EngineP50Ms:0} ms, {cutsText}",
+            _ => (gameCuts == 0 && micCuts == 0) ? "Canales apagados, enciéndelos en Rutas" : $"Canales apagados, {cutsText}"
         };
     }
 }

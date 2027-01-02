@@ -52,10 +52,10 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         PhysicalCpuCores = s.PhysicalCpuCores;
         GameHealthText = s.GameRoute.Active
-            ? $"{s.GameRoute.DeviceState} · p50 {s.GameRoute.EngineP50Ms:0.0} ms · ocult {s.GameRoute.ConcealedEvents} · cortes {s.GameRoute.HardGaps}"
+            ? $"{s.GameRoute.DeviceState} · p50 {s.GameRoute.EngineP50Ms:0.0} ms · {s.GameRoute.CutsText}"
             : (string.IsNullOrEmpty(s.GameRoute.LastError) ? "Inactiva" : s.GameRoute.LastError);
         MicHealthText = s.MicRoute.Active
-            ? $"{s.MicRoute.DeviceState} · p50 {s.MicRoute.EngineP50Ms:0.0} / p95 {s.MicRoute.EngineP95Ms:0.0} ms · underruns {s.MicRoute.Underruns}"
+            ? $"{s.MicRoute.DeviceState} · p50 {s.MicRoute.EngineP50Ms:0.0} / p95 {s.MicRoute.EngineP95Ms:0.0} ms · {s.MicRoute.CutsText}"
             : (string.IsNullOrEmpty(s.MicRoute.LastError) ? "Inactiva" : s.MicRoute.LastError);
     }
 }

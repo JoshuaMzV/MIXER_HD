@@ -10,7 +10,8 @@ namespace Audio_HD.ViewModels;
 public enum StudioChannel
 {
     Game,
-    Microphone
+    Microphone,
+    Master
 }
 
 /// <summary>
@@ -36,6 +37,7 @@ public sealed class AudioStudioViewModel : ViewModelBase
 
         SelectGameCommand = new RelayCommand(() => SelectedChannel = StudioChannel.Game);
         SelectMicCommand = new RelayCommand(() => SelectedChannel = StudioChannel.Microphone);
+        SelectMasterCommand = new RelayCommand(() => SelectedChannel = StudioChannel.Master);
 
         _engine.StateUpdated += (_, s) => ApplyState(s);
         ApplyState(_engine.CurrentState);
@@ -47,6 +49,7 @@ public sealed class AudioStudioViewModel : ViewModelBase
 
     public RelayCommand SelectGameCommand { get; }
     public RelayCommand SelectMicCommand { get; }
+    public RelayCommand SelectMasterCommand { get; }
 
     private StudioChannel _selectedChannel = StudioChannel.Game;
     public StudioChannel SelectedChannel
@@ -58,6 +61,7 @@ public sealed class AudioStudioViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(IsGameSelected));
                 OnPropertyChanged(nameof(IsMicSelected));
+                OnPropertyChanged(nameof(IsMasterSelected));
                 OnPropertyChanged(nameof(SelectedChannelTitle));
                 OnPropertyChanged(nameof(SelectedLatencyText));
             }
@@ -66,7 +70,13 @@ public sealed class AudioStudioViewModel : ViewModelBase
 
     public bool IsGameSelected => _selectedChannel == StudioChannel.Game;
     public bool IsMicSelected => _selectedChannel == StudioChannel.Microphone;
-    public string SelectedChannelTitle => IsGameSelected ? "JUEGO · GameChain C++20" : "MICRÓFONO · VoiceChain C++20";
+    public bool IsMasterSelected => _selectedChannel == StudioChannel.Master;
+    public string SelectedChannelTitle => _selectedChannel switch
+    {
+        StudioChannel.Game => "JUEGO · GameChain C++20",
+        StudioChannel.Microphone => "MICRÓFONO · VoiceChain C++20",
+        _ => "MASTER · Salida general"
+    };
 
     // Barra superior
     private string _engineStatusLabel = "Desconectado";
@@ -77,6 +87,39 @@ public sealed class AudioStudioViewModel : ViewModelBase
 
     private string _outputDeviceLabel = "Sin salida activa";
     public string OutputDeviceLabel { get => _outputDeviceLabel; private set => SetProperty(ref _outputDeviceLabel, value); }
+
+    private string _micInputDeviceLabel = "Sin micrófono";
+    public string MicInputDeviceLabel { get => _micInputDeviceLabel; private set => SetProperty(ref _micInputDeviceLabel, value); }
+
+    private bool _isGameMuted;
+    public bool IsGameMuted { get => _isGameMuted; set => SetProperty(ref _isGameMuted, value); }
+    private float _gameTrimBeforeMute;
+
+    private bool _isMicMuted;
+    public bool IsMicMuted { get => _isMicMuted; set => SetProperty(ref _isMicMuted, value); }
+    private float _micTrimBeforeMute;
+
+    public Task<bool> ToggleGameMuteAsync(bool mute)
+    {
+        IsGameMuted = mute;
+        if (mute)
+        {
+            _gameTrimBeforeMute = Home.VolumeTrimDb;
+            return Home.CommitVolumeTrimAsync(-12f);
+        }
+        return Home.CommitVolumeTrimAsync(_gameTrimBeforeMute);
+    }
+
+    public Task<bool> ToggleMicMuteAsync(bool mute)
+    {
+        IsMicMuted = mute;
+        if (mute)
+        {
+            _micTrimBeforeMute = _micTrimDb;
+            return CommitMicTrimAsync(-12f);
+        }
+        return CommitMicTrimAsync(_micTrimBeforeMute);
+    }
 
     private string _latencySummary = "— ms";
     public string LatencySummary { get => _latencySummary; private set => SetProperty(ref _latencySummary, value); }
@@ -166,6 +209,17 @@ public sealed class AudioStudioViewModel : ViewModelBase
             ? s.GameRoute.OutputName
             : "Sin salida de juego";
 
+        string micRaw = s.MicRoute.InputName ?? "";
+        if (string.IsNullOrWhiteSpace(micRaw))
+        {
+            MicInputDeviceLabel = "Sin micrófono";
+        }
+        else
+        {
+            string cleaned = micRaw.Replace("Micrófono (", "").TrimEnd(')').Trim();
+            MicInputDeviceLabel = cleaned.Length > 20 ? cleaned[..20] : cleaned;
+        }
+
         LatencySummary = (s.GameRoute.Active, s.MicRoute.Active) switch
         {
             (true, true) => $"G {s.GameRoute.EngineP50Ms:0.0} ms · M {s.MicRoute.EngineP50Ms:0.0} ms",
@@ -177,8 +231,8 @@ public sealed class AudioStudioViewModel : ViewModelBase
         string err = !string.IsNullOrEmpty(s.MicCleanError) ? s.MicCleanError
             : !string.IsNullOrEmpty(s.GameRoute.LastError) ? s.GameRoute.LastError
             : !string.IsNullOrEmpty(s.MicRoute.LastError) ? s.MicRoute.LastError
-            : (s.GameRoute.HardGaps > 0 || s.MicRoute.Underruns > 0)
-                ? $"Cortes: {s.GameRoute.HardGaps} · Underruns: {s.MicRoute.Underruns}"
+            : (s.GameRoute.RecentCuts > 0 || s.MicRoute.RecentCuts > 0)
+                ? $"Juego: {s.GameRoute.CutsText} · Micrófono: {s.MicRoute.CutsText}"
                 : "";
         ErrorBannerText = err;
         HasErrorBanner = !string.IsNullOrEmpty(err);

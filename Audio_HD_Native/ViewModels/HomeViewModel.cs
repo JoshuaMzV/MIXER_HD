@@ -227,8 +227,8 @@ public sealed class HomeViewModel : ViewModelBase
             AlertsText = $"Juego: {s.GameRoute.LastError}";
         else if (!string.IsNullOrEmpty(s.MicRoute.LastError))
             AlertsText = $"Voz: {s.MicRoute.LastError}";
-        else if (s.GameRoute.HardGaps > 0 || s.MicRoute.Underruns > 0)
-            AlertsText = $"Juego cortes: {s.GameRoute.HardGaps} · Voz underruns: {s.MicRoute.Underruns}";
+        else if (s.GameRoute.RecentCuts > 0 || s.MicRoute.RecentCuts > 0)
+            AlertsText = $"Juego: {s.GameRoute.CutsText} · Voz: {s.MicRoute.CutsText}";
         else
             AlertsText = "Sin errores ni advertencias.";
     }

@@ -1,0 +1,450 @@
+<UserControl x:Class="Audio_HD.Views.SceneStudioView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{DynamicResource UiFontFamily}" FontSize="14" Foreground="{DynamicResource TextDark}"
+             Background="{DynamicResource BgSidebar}" Focusable="False" PreviewKeyDown="OnViewKey">
+    <UserControl.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="FlatButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevated}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevated}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Botón dentro de una cabecera: toma el color de texto de la cabecera -->
+        <Style x:Key="HeadButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="2" Padding="8,3">
+                            <ContentPresenter x:Name="Text" Opacity="0.8" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#26000000"/><Setter TargetName="Text" Property="Opacity" Value="1"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="Background" Value="#26000000"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PanelHead" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BgElevated}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextDark}"/>
+            <Setter Property="Padding" Value="12,3,4,3"/>
+            <Setter Property="MinHeight" Value="29"/>
+        </Style>
+        <Style x:Key="HeadText" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="DarkInput" TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource BgDark}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextDark}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextDark}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentOrange}"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="DarkPassword" TargetType="PasswordBox">
+            <Setter Property="Background" Value="{DynamicResource BgDark}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextDark}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDark}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextDark}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentOrange}"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="RowItem" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextDark}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource BorderDark}" BorderThickness="0,0,0,1" Padding="8,2,2,2" MinHeight="32">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevated}"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TextDark}"/>
+                                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="#1F2022"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Handle" TargetType="Rectangle">
+            <Setter Property="Fill" Value="{DynamicResource TextDark}"/>
+            <Setter Property="Stroke" Value="#1F2022"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+        <Style x:Key="Tile" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{DynamicResource BgCard}" Width="164" Margin="0,0,2,0">
+                            <StackPanel>
+                                <Border x:Name="Head" Background="{DynamicResource BgElevated}" TextElement.Foreground="{DynamicResource TextDark}" Padding="8,3">
+                                    <DockPanel>
+                                        <TextBlock Text="{Binding Number}" FontWeight="Bold" FontSize="13" Margin="0,0,7,0"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </Border>
+                                <Border Margin="6" Height="85" Background="Black"><Image Source="{Binding Thumb}" Stretch="Uniform"/></Border>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevated}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderLight}"/></Trigger>
+                            <DataTrigger Binding="{Binding State}" Value="prep"><Setter TargetName="Head" Property="Background" Value="{DynamicResource StatusOk}"/><Setter TargetName="Head" Property="TextElement.Foreground" Value="#0E1A13"/></DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="air"><Setter TargetName="Head" Property="Background" Value="#777B80"/><Setter TargetName="Head" Property="TextElement.Foreground" Value="White"/></DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="live"><Setter TargetName="Head" Property="Background" Value="{DynamicResource StatusError}"/><Setter TargetName="Head" Property="TextElement.Foreground" Value="White"/></DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="1.35*" MinHeight="150"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition x:Name="RowPanels" Height="*" MinHeight="150"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Preparar y al aire -->
+        <Grid Margin="0,0,0,2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="132"/>
+                <ColumnDefinition x:Name="ColAir"/>
+            </Grid.ColumnDefinitions>
+            <DockPanel x:Name="PanelPrepare" Background="{DynamicResource BgCard}">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource StatusOk}" TextElement.Foreground="#0E1A13" Padding="12,3" MinHeight="29">
+                    <DockPanel>
+                        <TextBlock Text="Preparar" Style="{StaticResource HeadText}"/>
+                        <TextBlock x:Name="TxtPrepare" TextAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0,0,0"/>
+                    </DockPanel>
+                </Border>
+                <Grid Margin="8" ClipToBounds="True">
+                    <Viewbox x:Name="PreviewBox" Stretch="Uniform" SizeChanged="OnPreviewSizeChanged">
+                        <Grid Width="1920" Height="1080" Background="Black">
+                            <Image x:Name="ImgPrepare" Stretch="Fill"/>
+                            <Canvas x:Name="Editor" Background="Transparent" Focusable="True" FocusVisualStyle="{x:Null}" ClipToBounds="False"
+                                    MouseLeftButtonDown="OnEditorDown" MouseMove="OnEditorMove" MouseLeftButtonUp="OnEditorUp" LostMouseCapture="OnEditorLost" KeyDown="OnEditorKey">
+                                <Line x:Name="GuideX" Y2="1080" Stroke="{DynamicResource TextDark}" StrokeDashArray="4 4" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                <Line x:Name="GuideY" X2="1920" Stroke="{DynamicResource TextDark}" StrokeDashArray="4 4" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                <Rectangle x:Name="SelBox" Stroke="{DynamicResource TextDark}" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                <Rectangle x:Name="H0" Style="{StaticResource Handle}" Visibility="Collapsed"/>
+                                <Rectangle x:Name="H1" Style="{StaticResource Handle}" Visibility="Collapsed"/>
+                                <Rectangle x:Name="H2" Style="{StaticResource Handle}" Visibility="Collapsed"/>
+                                <Rectangle x:Name="H3" Style="{StaticResource Handle}" Visibility="Collapsed"/>
+                            </Canvas>
+                        </Grid>
+                    </Viewbox>
+                    <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock Text="Esta escena está vacía" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Añade tu juego, una pantalla, un texto o una imagen." FontSize="13" Foreground="{DynamicResource TextMuted}" Margin="0,5,0,12" HorizontalAlignment="Center"/>
+                        <Button x:Name="BtnAddEmpty" Style="{StaticResource PrimaryButton}" Content="Añadir fuente" HorizontalAlignment="Center" Click="OnAddSourceClick"/>
+                    </StackPanel>
+                    <Border x:Name="HintBox" Background="#D91F2022" CornerRadius="2" Padding="10,6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8" IsHitTestVisible="False">
+                        <TextBlock x:Name="TxtHint" Text="Preparando la imagen…" FontSize="13" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                    </Border>
+                </Grid>
+            </DockPanel>
+
+            <Border Grid.Column="1" Background="{DynamicResource BgCard}" Margin="2,0" Padding="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Button x:Name="BtnTake" Content="Al aire" Style="{StaticResource PrimaryButton}" Height="44" FontSize="15" Margin="0,0,0,12" Click="OnTakeClick" ToolTip="Saca al aire lo que preparaste. También con doble clic en una escena"/>
+                        <TextBlock Text="Pasar con" Style="{StaticResource FieldLabel}"/>
+                        <StackPanel x:Name="TransitionPanel"/>
+                        <StackPanel x:Name="PanelDuration" Margin="0,8,0,0">
+                            <TextBlock x:Name="TxtDuration" Style="{StaticResource FieldLabel}"/>
+                            <Slider x:Name="SldDuration" Minimum="100" Maximum="1500" TickFrequency="50" IsSnapToTickEnabled="True" ValueChanged="OnDurationChanged" PreviewMouseLeftButtonUp="OnVolumeCommitted" LostKeyboardFocus="OnFieldCommitted" AutomationProperties.Name="Duración del paso"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border x:Name="SlotAir" Grid.Column="2">
+                <DockPanel x:Name="PanelAir" Background="{DynamicResource BgCard}">
+                    <Border x:Name="HeadAir" DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                        <DockPanel>
+                            <Button x:Name="BtnFloatAir" DockPanel.Dock="Right" Style="{StaticResource HeadButton}" Content="Sacar a otra ventana" Tag="air" Click="OnFloatClick"/>
+                            <TextBlock x:Name="TxtAirHead" Text="Al aire" Style="{StaticResource HeadText}"/>
+                            <TextBlock x:Name="TxtAir" TextAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0,6,0"/>
+                        </DockPanel>
+                    </Border>
+                    <Viewbox x:Name="BoxAir" Margin="8" Stretch="Uniform">
+                        <Grid Width="1920" Height="1080" Background="Black"><Image x:Name="ImgAir" Stretch="Fill"/></Grid>
+                    </Viewbox>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Escenas -->
+        <DockPanel Grid.Row="1" Margin="0,0,0,2">
+            <Button x:Name="BtnAddScene" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Background="{DynamicResource BgCard}" Width="104" Content="Nueva escena" FontSize="13" Click="OnAddSceneClick"/>
+            <ScrollViewer x:Name="ScenesScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="OnScenesWheel">
+                <ItemsControl x:Name="Tiles" AutomationProperties.Name="Escenas">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource Tile}" AutomationProperties.Name="{Binding Name}" ToolTip="Clic para prepararla, doble clic para sacarla al aire, clic derecho para más opciones"
+                                    Click="OnTileClick" MouseDoubleClick="OnTileDoubleClick" ContextMenuOpening="OnTileMenu">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Cambiar el nombre" Click="OnRenameSceneClick"/>
+                                        <MenuItem Header="Duplicar" Click="OnDuplicateSceneClick"/>
+                                        <MenuItem Header="Mover a la izquierda" Tag="-1" Click="OnMoveSceneClick"/>
+                                        <MenuItem Header="Mover a la derecha" Tag="1" Click="OnMoveSceneClick"/>
+                                        <MenuItem Header="Eliminar" Click="OnDeleteSceneClick"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- Fuentes, audio y chat -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ColSources" Width="5*"/>
+                <ColumnDefinition x:Name="ColAudio" Width="2.6*"/>
+                <ColumnDefinition x:Name="ColChat" Width="3*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="SlotSources" Margin="0,0,2,0">
+                <DockPanel x:Name="PanelSources" Background="{DynamicResource BgCard}">
+                    <Border x:Name="HeadSources" DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                        <DockPanel>
+                            <Button x:Name="BtnFloatSources" DockPanel.Dock="Right" Style="{StaticResource HeadButton}" Content="Sacar a otra ventana" Tag="sources" Click="OnFloatClick"/>
+                            <TextBlock x:Name="TxtSources" Style="{StaticResource HeadText}"/>
+                        </DockPanel>
+                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition MinWidth="150"/><ColumnDefinition x:Name="ColInspector" Width="1.25*"/></Grid.ColumnDefinitions>
+                        <DockPanel Margin="6,4,6,8">
+                            <Button x:Name="BtnAddSource" DockPanel.Dock="Bottom" Content="Añadir fuente" HorizontalAlignment="Left" Margin="2,8,0,0" Click="OnAddSourceClick"/>
+                            <ListBox x:Name="LstLayers" Background="Transparent" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource RowItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     SelectionChanged="OnLayerSelected" KeyDown="OnLayerListKey" AutomationProperties.Name="Fuentes, de delante hacia atrás">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource HeadButton}" Width="66" Content="{Binding EyeText}" Click="OnEyeClick"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding KindName}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="{Binding RowOpacity}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                        <Border Grid.Column="1" x:Name="Inspector" BorderBrush="{DynamicResource BorderDark}" BorderThickness="2,0,0,0" Visibility="Collapsed">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12,8,8,8">
+                                <StackPanel>
+                                    <WrapPanel x:Name="LayerTools" Margin="0,0,0,4">
+                                        <Button Content="Subir" ToolTip="Por delante de la siguiente" Click="OnLayerUpClick" FontSize="13" Padding="9,3" Margin="0,0,4,4"/>
+                                        <Button Content="Bajar" ToolTip="Por detrás de la siguiente" Click="OnLayerDownClick" FontSize="13" Padding="9,3" Margin="0,0,4,4"/>
+                                        <Button Content="Llenar" ToolTip="Ajustar al tamaño del video" Click="OnFillClick" FontSize="13" Padding="9,3" Margin="0,0,4,4"/>
+                                        <Button Content="Centrar" Click="OnCenterClick" FontSize="13" Padding="9,3" Margin="0,0,4,4"/>
+                                        <ToggleButton x:Name="TglLock" Content="Fijar" ToolTip="No se mueve con el ratón" Click="OnLockClick" FontSize="13" Padding="9,3" Margin="0,0,4,4"/>
+                                        <Button Content="Duplicar" Click="OnDuplicateLayerClick" FontSize="13" Padding="9,3" Margin="0,0,4,4"/>
+                                        <Button Content="Quitar" ToolTip="Supr" Click="OnDeleteLayerClick" FontSize="13" Padding="9,3" Margin="0,0,4,4"/>
+                                    </WrapPanel>
+                                    <StackPanel x:Name="PanelText" Margin="0,0,0,8">
+                                        <TextBlock Text="Texto" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="TxtLayerText" Style="{StaticResource DarkInput}" TextChanged="OnLayerTextChanged" LostKeyboardFocus="OnFieldCommitted"/>
+                                        <CheckBox x:Name="ChkTextBg" Content="Fondo oscuro" Foreground="{DynamicResource TextDark}" Margin="0,8,0,0" Click="OnTextBgClick"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="PanelColor" Margin="0,0,0,8">
+                                        <TextBlock Text="Color" Style="{StaticResource FieldLabel}"/>
+                                        <WrapPanel x:Name="Swatches"/>
+                                        <TextBox x:Name="TxtColor" Style="{StaticResource DarkInput}" MaxLength="7" Width="90" HorizontalAlignment="Left" ToolTip="Color en formato #RRGGBB" TextChanged="OnColorTyped" LostKeyboardFocus="OnFieldCommitted"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="PanelName" Margin="0,0,0,8">
+                                        <TextBlock Text="Nombre" Style="{StaticResource FieldLabel}"/>
+                                        <DockPanel>
+                                            <Button x:Name="BtnChangeSource" DockPanel.Dock="Right" FontSize="13" Padding="9,3" Margin="6,0,0,0" Click="OnChangeSourceClick"/>
+                                            <TextBox x:Name="TxtLayerName" Style="{StaticResource DarkInput}" TextChanged="OnLayerNameChanged" LostKeyboardFocus="OnFieldCommitted"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TxtOpacity" Style="{StaticResource FieldLabel}"/>
+                                    <Slider x:Name="SldOpacity" Minimum="0" Maximum="100" Margin="0,0,0,8" ValueChanged="OnOpacityChanged" AutomationProperties.Name="Opacidad"/>
+                                    <UniformGrid Rows="1" Margin="0,0,-6,0">
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="Izquierda" Style="{StaticResource FieldLabel}"/><TextBox x:Name="TxtX" Style="{StaticResource DarkInput}" LostKeyboardFocus="OnBoundsCommitted" KeyDown="OnBoundsKey"/></StackPanel>
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="Arriba" Style="{StaticResource FieldLabel}"/><TextBox x:Name="TxtY" Style="{StaticResource DarkInput}" LostKeyboardFocus="OnBoundsCommitted" KeyDown="OnBoundsKey"/></StackPanel>
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="Ancho" Style="{StaticResource FieldLabel}"/><TextBox x:Name="TxtW" Style="{StaticResource DarkInput}" LostKeyboardFocus="OnBoundsCommitted" KeyDown="OnBoundsKey"/></StackPanel>
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="Alto" Style="{StaticResource FieldLabel}"/><TextBox x:Name="TxtH" Style="{StaticResource DarkInput}" LostKeyboardFocus="OnBoundsCommitted" KeyDown="OnBoundsKey"/></StackPanel>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <Border x:Name="SlotAudio" Grid.Column="1" Margin="0,0,2,0">
+                <DockPanel x:Name="PanelAudio" Background="{DynamicResource BgCard}">
+                    <Border x:Name="HeadAudio" DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                        <DockPanel>
+                            <Button x:Name="BtnFloatAudio" DockPanel.Dock="Right" Style="{StaticResource HeadButton}" Content="Sacar a otra ventana" Tag="audio" Click="OnFloatClick"/>
+                            <TextBlock Text="Audio" Style="{StaticResource HeadText}"/>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12,8,10,8">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="TxtGameVolume" DockPanel.Dock="Right" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Text="Sonido del PC" Style="{StaticResource FieldLabel}"/>
+                            </DockPanel>
+                            <ProgressBar x:Name="MeterGame" Height="7" Maximum="1" BorderThickness="0" Background="{DynamicResource BgDark}" Foreground="{DynamicResource ChGame}"/>
+                            <Slider x:Name="SldGame" Minimum="0" Maximum="150" Margin="0,5,0,6" ValueChanged="OnVolumeChanged" PreviewMouseLeftButtonUp="OnVolumeCommitted" LostKeyboardFocus="OnFieldCommitted" AutomationProperties.Name="Volumen del sonido del PC"/>
+                            <ComboBox x:Name="CmbGameAudio" Margin="0,0,0,14" AutomationProperties.Name="De dónde sale el sonido del PC"/>
+                            <DockPanel>
+                                <TextBlock x:Name="TxtMicVolume" DockPanel.Dock="Right" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Text="Tu voz" Style="{StaticResource FieldLabel}"/>
+                            </DockPanel>
+                            <ProgressBar x:Name="MeterMic" Height="7" Maximum="1" BorderThickness="0" Background="{DynamicResource BgDark}" Foreground="{DynamicResource ChMic}"/>
+                            <Slider x:Name="SldMic" Minimum="0" Maximum="150" Margin="0,5,0,6" ValueChanged="OnVolumeChanged" PreviewMouseLeftButtonUp="OnVolumeCommitted" LostKeyboardFocus="OnFieldCommitted" AutomationProperties.Name="Volumen de tu voz"/>
+                            <ComboBox x:Name="CmbMicAudio" AutomationProperties.Name="De dónde sale tu voz"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Border x:Name="SlotChat" Grid.Column="2">
+                <DockPanel x:Name="PanelChat" Background="{DynamicResource BgCard}">
+                    <Border x:Name="HeadChat" DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                        <DockPanel>
+                            <Button x:Name="BtnFloatChat" DockPanel.Dock="Right" Style="{StaticResource HeadButton}" Content="Sacar a otra ventana" Tag="chat" Click="OnFloatClick"/>
+                            <Button x:Name="BtnChatSetup" DockPanel.Dock="Right" Style="{StaticResource HeadButton}" Content="Canales" Click="OnChatSetupClick"/>
+                            <TextBlock Text="Chat" Style="{StaticResource HeadText}"/>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock x:Name="TxtChatState" DockPanel.Dock="Bottom" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="12,4,12,7" TextTrimming="CharacterEllipsis"/>
+                    <Grid>
+                        <ListBox x:Name="LstChat" Background="Transparent" BorderThickness="0" Padding="8,6,4,0" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="Mensajes del chat">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter Margin="4,0,4,6"/></ControlTemplate></Setter.Value></Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextDark}"><Run Text="{Binding Name, Mode=OneTime}" Foreground="{Binding Color, Mode=OneTime}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Text, Mode=OneTime}"/></TextBlock>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <ScrollViewer x:Name="ChatSetup" VerticalScrollBarVisibility="Auto" Background="{DynamicResource BgCard}" Padding="12,8,10,4">
+                            <StackPanel>
+                                <TextBlock Text="Escribe el nombre de tu canal, sin contraseña. Se lee el chat público." Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock Text="Canal de Twitch" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="TxtTwitch" Style="{StaticResource DarkInput}" MaxLength="80" Margin="0,0,0,8" KeyDown="OnChatKey"/>
+                                <TextBlock Text="Canal de Kick" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="TxtKick" Style="{StaticResource DarkInput}" MaxLength="80" Margin="0,0,0,10" KeyDown="OnChatKey"/>
+                                <Button Content="Ver el chat" HorizontalAlignment="Left" Click="OnChatOpenClick"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Estado, grabar y transmitir -->
+        <Border Grid.Row="3" Background="{DynamicResource BgMain}" Padding="16,9" Margin="0,2,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="BtnFolder" Content="Abrir carpeta" Margin="0,0,6,0" ToolTip="Donde se guardan las grabaciones" Click="OnOpenFolderClick"/>
+                    <ComboBox x:Name="CmbQuality" Width="142" Margin="0,0,6,0" ToolTip="Calidad de la grabación" AutomationProperties.Name="Calidad de la grabación" SelectionChanged="OnQualityChanged"/>
+                    <Button x:Name="BtnRecord" Content="Grabar" MinWidth="96" Margin="0,0,6,0" Click="OnRecordClick"/>
+                    <Button x:Name="BtnStream" Style="{StaticResource PrimaryButton}" Content="Salir en vivo" MinWidth="116" Click="OnStreamClick"/>
+                </StackPanel>
+                <Ellipse x:Name="StateDot" Width="9" Height="9" Fill="{DynamicResource StatusOk}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock x:Name="TxtStatus" Text="Listo para grabar o transmitir" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="TxtLive" FontSize="13" Visibility="Collapsed" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Salir en vivo -->
+        <Grid x:Name="StreamPanel" Grid.RowSpan="4" Background="#B3000000" Visibility="Collapsed" Panel.ZIndex="10" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="OnStreamPanelKey">
+            <Border Background="{DynamicResource BgCard}" CornerRadius="2" Padding="20,18" Width="480" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <TextBlock Text="Salir en vivo" FontSize="17" FontWeight="SemiBold"/>
+                        <TextBlock Text="Elige uno o varios servicios. Tus claves se guardan cifradas en esta PC." Foreground="{DynamicResource TextMuted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBlock Text="Calidad" Style="{StaticResource FieldLabel}" Margin="0,8,0,4"/>
+                        <ComboBox x:Name="CmbStreamQuality" SelectionChanged="OnStreamQualityChanged" AutomationProperties.Name="Calidad de la transmisión"/>
+                        <TextBlock x:Name="TxtStreamHint" FontSize="13" Margin="0,8,0,14" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="BtnStreamCancel" Content="Cerrar" Margin="0,0,6,0" Click="OnStreamCancelClick"/>
+                            <Button x:Name="BtnStreamStart" Style="{StaticResource PrimaryButton}" Content="Empezar" MinWidth="110" Click="OnStreamStartClick"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="StreamRows" Margin="0,0,6,0"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <Popup x:Name="RenamePopup" StaysOpen="False" AllowsTransparency="True" Placement="Bottom">
+            <Border Background="{DynamicResource BgElevated}" CornerRadius="2" Padding="8" Width="200">
+                <TextBox x:Name="TxtSceneName" Style="{StaticResource DarkInput}" MaxLength="40" KeyDown="OnSceneNameKey" LostKeyboardFocus="OnSceneNameLostFocus" AutomationProperties.Name="Nombre de la escena"/>
+            </Border>
+        </Popup>
+
+        <!-- Menú para añadir una fuente -->
+        <Popup x:Name="AddPopup" StaysOpen="False" AllowsTransparency="True" Placement="Top" PopupAnimation="Fade">
+            <Border Background="{DynamicResource BgMain}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="2" Padding="6" Width="320">
+                <DockPanel TextElement.FontFamily="{DynamicResource UiFontFamily}">
+                    <DockPanel DockPanel.Dock="Top" Margin="8,3,4,5">
+                        <Button x:Name="BtnPopupRefresh" DockPanel.Dock="Right" Content="Actualizar" FontSize="12" Padding="8,3" Click="OnPopupRefreshClick"/>
+                        <TextBlock x:Name="TxtPopupTitle" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="PopupItems"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

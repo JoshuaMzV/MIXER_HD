@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using Audio_HD.Core.Tests;
+using Audio_HD.Services;
 
 namespace Audio_HD
 {
@@ -117,6 +118,19 @@ namespace Audio_HD
             {
                 var mainWindow = new MainWindow();
                 this.MainWindow = mainWindow;
+                AutoStart.Repair();
+                if (e.Args.Contains(AutoStart.HiddenArgument))
+                {
+                    // Con Windows: arranca igual, pero sin enseñar la ventana ni robar el foco.
+                    mainWindow.ShowActivated = mainWindow.ShowInTaskbar = false;
+                    mainWindow.WindowState = WindowState.Minimized;
+                    mainWindow.Loaded += (_, _) => Dispatcher.BeginInvoke(() =>
+                    {
+                        mainWindow.Hide();
+                        mainWindow.WindowState = WindowState.Normal;
+                        mainWindow.ShowActivated = mainWindow.ShowInTaskbar = true;
+                    }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                }
                 mainWindow.Show();
             }
             catch (Exception ex)

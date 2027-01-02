@@ -53,12 +53,22 @@ public struct SharedMetersData
     public float MicRms;
     public float MicGainReductionDb;
     public ulong TimestampMs;
+    public float MicInputDb;
+    public float MicOutputDb;
+    public float MicAgcDb;
+    public float MicCompressorDb;
+    public float MicLimiterDb;
+    public float MicGateDb;
+    public float MicVoice;
+    public float ChatOutputPeak;
 }
 
 public sealed class EngineClient : IDisposable
 {
-    private const string PipeName = "AudioHD.Engine";
-    private const string MetersMapName = "Local\\AudioHD.Meters";
+    // El sufijo separa un motor de pruebas del que usa la app.
+    private static readonly string Suffix = Environment.GetEnvironmentVariable("AUDIOHD_ENGINE_SUFFIX") ?? "";
+    private static readonly string PipeName = "AudioHD.Engine" + Suffix;
+    private static readonly string MetersMapName = "Local\\AudioHD.Meters" + Suffix;
 
     private NamedPipeClientStream? _pipe;
     private StreamReader? _reader;
@@ -414,15 +424,24 @@ public sealed class EngineClient : IDisposable
 
     public void ResetMeters()
     {
-        var acc = _accessor;
-        var mmf = _mmf;
-        _accessor = null;
-        _mmf = null;
-        try { acc?.Dispose(); } catch { }
-        try { mmf?.Dispose(); } catch { }
+        lock (_metersLock)
+        {
+            try { _accessor?.Dispose(); } catch { }
+            try { _mmf?.Dispose(); } catch { }
+            _accessor = null;
+            _mmf = null;
+        }
     }
 
+    private readonly object _metersLock = new();
+
+    /// <summary>Lo llaman la pantalla y el hilo que baja la música.</summary>
     public bool TryReadMeters(out SharedMetersData meters)
+    {
+        lock (_metersLock) return ReadMeters(out meters);
+    }
+
+    private bool ReadMeters(out SharedMetersData meters)
     {
         meters = default;
         if (!IsConnected)
